@@ -1,0 +1,2 @@
+pgrep -af darts_server      # zeigt den Prozess, wenn er läuft
+pkill -f darts_server.py    # beendet ihn

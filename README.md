@@ -1,12 +1,7 @@
-# Darts Arena – Handy-App
+# DartsArena
 
-Installierbare Web-App (PWA) für die manuelle Eingabe am Handy/Tablet. Läuft nach dem ersten Öffnen offline.
+Darts-Spiele für Autodarts (großer Bildschirm) und manuelle Eingabe (Handy/Tablet).
 
-**Installieren:** Seite in Chrome (Android) öffnen → Menü ⋮ → „App installieren“. iPad: Safari → Teilen → „Zum Home-Bildschirm“.
-
-**Aktualisieren:** Neue `DartsArena.html` mit `tools/build.py` umbauen und hochladen:
-
-    python tools/build.py DartsArena.html .
-
-Die App holt sich die neue Version beim nächsten Start mit Internet.
-Autodarts und Geräte-Spiegelung gibt es nur über `darts_server.py` am PC.
+- **Handy-App:** https://captainkeksxx.github.io/dartsarena/ – in Chrome „App installieren“ (läuft offline, nur manuelle Eingabe).
+- **Am PC mit Autodarts:** `Darts-Starten.bat` (Windows) bzw. `darts-starten.sh` (Linux) – braucht Python 3. Mit `Darts-Starten-Sync.bat` / `darts-starten-sync.sh` holt sich der PC bei jedem Start und im Betrieb die neueste Version von hier.
+- **Dokumentation:** [Doku/DartsArena.md](Doku/DartsArena.md)

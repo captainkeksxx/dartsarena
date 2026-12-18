@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Baut die GitHub-Pages-Fassung (Handy-App) aus der normalen DartsArena.html.
 
-  python build.py <DartsArena.html> <Zielordner>
+  python pwa/build.py App/DartsArena.html _site
+
+Läuft automatisch über GitHub Actions (.github/workflows/handy-app.yml) bei jeder Änderung.
 
 Die Original-HTML bleibt unverändert. In der Kopie:
   - Manifest + Service Worker (installierbar, offline)
@@ -73,7 +75,7 @@ for a, b in REPL:
 
 os.makedirs(out, exist_ok=True)
 open(os.path.join(out, 'index.html'), 'w', encoding='utf-8').write(s)
-here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # Repo-Wurzel: Manifest, sw.js, Icons
+here = os.path.dirname(os.path.abspath(__file__))  # pwa/: Manifest, sw.js, Icons
 for f in ('manifest.webmanifest', 'sw.js', 'icon-192.png', 'icon-512.png'):
     a, b = os.path.join(here, f), os.path.join(out, f)
     if os.path.abspath(a) != os.path.abspath(b):
