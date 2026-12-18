@@ -5052,7 +5052,7 @@ const Shanghai=(()=>{
    const zb=tgtBoard((num,rg)=>num===t?'cur':'',S.visit.map(d=>d.pos?{...d.pos,ok:d.pts>0}:null),'sh-zoom').replace(/viewBox="[^"]+"/,'viewBox="'+(cx-zs/2)+' '+(cy-zs/2)+' '+zs+' '+zs+'"');
    $('sideBoard').innerHTML='';$('stage').innerHTML='<div class="sh-band">'+zb+'<div class="sh-t"><small>Ziel · Runde '+Math.min(S.r+1,R())+' / '+R()+'</small><b>'+(S.sh?'🀄':tl)+'</b><em>'+(nextTxt()?'danach '+nextTxt():'letzte Runde')+'</em></div></div>';
   }else if(mobG()){mobMode(1);
-   $('stage').innerHTML=mobRows(S.players.map((q,i)=>{const act=i===S.cur;
+   $('stage').innerHTML='<div class="ng mhead">'+head+'</div>'+mobRows(S.players.map((q,i)=>{const act=i===S.cur;
     return {color:q.color,active:act,big:q.pts,dn:q.darts,name:q.name,darts:(act?S.visit:q.last||[]).map(d=>({l:d.label,cls:d.pts?'good':'bad'})),sum:(q.rp[S.r]!=null?'+'+q.rp[S.r]:'–'),
      cells:mobLS(q,[[q.hits,'Treffer'],[q.sh||0,'Shanghai']]),avg:pct(q.hits,q.darts),note:sdtTxt(q.sm)}}));
   }else{mobMode(0);
