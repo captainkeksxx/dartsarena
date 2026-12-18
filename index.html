@@ -6271,7 +6271,7 @@ function applyHandy(){document.body.classList.toggle('mob',handyOn()&&innerWidth
  $('handySw').querySelectorAll('button').forEach(b=>b.classList.toggle('active',(b.dataset.v==='1')===handyOn()))}
 $('handySw').querySelectorAll('button').forEach(b=>b.onclick=()=>{handyPref=b.dataset.v==='1';store.set('handy',handyPref);applyHandy()});
 // Handy: Vollbild beim ersten Antippen (Browser erlauben Vollbild nur nach einer Berührung; iPhone: über „Zum Home-Bildschirm“)
-function goFull(){const d=document,el=d.documentElement;if(!handyOn()||d.fullscreenElement||d.webkitFullscreenElement)return;
+function goFull(){const d=document,el=d.documentElement;if(!handyOn()||matchMedia('(display-mode: standalone)').matches||d.fullscreenElement||d.webkitFullscreenElement)return;
  const f=el.requestFullscreen||el.webkitRequestFullscreen;if(f)try{const r=f.call(el,{navigationUI:'hide'});if(r&&r.catch)r.catch(()=>{})}catch(e){}}
 document.addEventListener('pointerup',goFull,{passive:true});
 window.addEventListener('resize',applyHandy);
@@ -6475,6 +6475,29 @@ GFX.help();
   if(v!==base){pending=true;if(busy())hint();else tryReload()}}catch(e){}}
  new MutationObserver(tryReload).observe(document.body,{attributes:true,attributeFilter:['class']});
  check();setInterval(check,30000);})();
+</script>
+<script>
+// Handy-Zurücktaste = eine Seite zurück (nur Handy-App)
+(function(){
+ const vis=id=>{const e=document.getElementById(id);return e&&!e.classList.contains('hidden')};
+ const cur=()=>['scrGame','scrFinished','scrSetup','scrStart'].find(vis)||'scrStart';
+ const dlg=()=>[...document.querySelectorAll('.dialog:not(.hidden)')].filter(d=>d.id!=='legDialog');
+ const atRoot=()=>cur()==='scrStart'&&!dlg().length&&!vis('sheet');
+ let armed=false;
+ function arm(){if(!armed&&!atRoot()){history.pushState({da:1},'');armed=true}}
+ function back(){
+  const d=dlg();if(d.length){const x=d[d.length-1];if(x.id==='confirmDialog')$('confirmNo').click();else x.classList.add('hidden');return}
+  if(vis('sheet')){closeSheet();return}
+  const s=cur();
+  if(s==='scrGame'){if(vis('legDialog'))return;$('gMenu').click();return}
+  if(s==='scrFinished'){$('finModes').click();return}
+  if(s==='scrSetup'){if(isDesk()&&setupStage==='conf')setStage('pick');else show('scrStart')}
+ }
+ addEventListener('popstate',()=>{armed=false;back();setTimeout(arm,0)});
+ const _show=show;show=function(){const r=_show.apply(this,arguments);setTimeout(arm,0);return r};
+ document.addEventListener('click',()=>setTimeout(arm,0),true);
+ history.replaceState({da:0},'');arm();
+})();
 </script>
 </body>
 </html>
