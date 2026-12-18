@@ -542,6 +542,7 @@ body.ad.golfl .stage{grid-area:stage;flex:none;display:block}
 body.ad.golfl #pStrip{grid-area:strip;display:grid;gap:12px;grid-auto-rows:minmax(0,1fr);min-height:0;overflow:visible;background:none;border:0;border-radius:0}
 body.ad.golfl .side{grid-area:side;display:flex;flex-direction:column;gap:10px;min-height:0;min-width:0}
 body.ad.golfl #gMsg{display:none}
+#gMsg.mt{display:none}
 body.ad.golfl #sideBoard{container-type:normal;flex:none}
 body.ad.golfl .side{max-height:46vh}
 body.ad.golfl .gtab-wrap{max-height:46vh}
@@ -2897,10 +2898,18 @@ function roundFlash(lb,n,of,last,xtra,first){
  d.innerHTML='<div class="rb"><small>'+esc(sm)+'</small><b>'+(xtra||last?esc(big):big)+'</b>'+(em?'<em>'+esc(em)+'</em>':'')+'</div>';
  document.body.append(d);setTimeout(()=>d.remove(),2450);
 }
+// Keine „Spieler x ist dran“-Zeile (Mo 18.12.): wer dran ist, zeigen Karten/Spielerzeilen. Name (+ „ist dran“) vorne in #gMsg fällt weg,
+// Zusatzinfo dahinter (Leben, Kategorie, „Werde Killer“ …) bleibt. Leere Zeile wird ausgeblendet (.mt).
+function noTurnMsg(){
+ const m=$('gMsg');if(!m)return;const b=m.querySelector(':scope>b');
+ if(b){const t=b.textContent.trim(),nm=(Match.base||[]).map(q=>q.name).filter(n=>n&&t.startsWith(n)).sort((x,y)=>y.length-x.length)[0];
+  if(nm){const r=/^(?: ist dran)?(?:\s*·\s*(.*))?$/.exec(t.slice(nm.length));if(r){if(r[1])b.textContent=r[1];else b.remove()}}}
+ m.classList.toggle('mt',!m.textContent.trim());
+}
 function renderShell(){
  const g=Shell.game;if(!g)return;const ad=isAD();
  $('pStrip').classList.toggle('hidden',!!g.noStrip&&!ad);$('visit').classList.toggle('hidden',!!g.ownVisit&&!ad);
- Shell.mv=null;g.render();roundUI(g);
+ Shell.mv=null;g.render();roundUI(g);noTurnMsg();
  if(!ad)mobVisApply();else document.body.classList.remove('mvis');
  if(Match.on&&g!==BullOff){const ml=Match.line();if(ml)$('gSub').textContent+=' · '+ml}
  $('nextHint').innerHTML=(inputMode!=='autodarts'&&g.nextHint&&!g.over())?g.nextHint():'';
