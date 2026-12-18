@@ -1044,6 +1044,9 @@ body.ad .hl-lims>div{border-radius:20px;padding:1.5cqh 1cqw}
 .hd,.nc.hd,.ng.hd{display:flex;flex-direction:column;gap:10px;align-items:stretch;justify-content:flex-start;width:100%}
 .hd-top{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-weight:700;font-size:.95rem}
 .hd-top b{color:#fff}
+.hd-top .hd-rnd{padding:1px 12px 2px;border-radius:99px;background:rgba(61,169,255,.16);border:1.5px solid rgba(61,169,255,.6);color:#d7ecff;font-family:var(--cond);font-size:1.15em;letter-spacing:.04em;text-transform:uppercase}
+.hd-top .hd-rnd b{font-size:1.25em}
+.hd-top .hd-rnd.last{background:rgba(255,92,108,.2);border-color:#ff5c6c;color:#ffd9dd}
 .hd-dir{text-align:center;font-family:var(--cond);font-weight:800;font-size:clamp(2.2rem,11vw,4rem);line-height:1;border-radius:16px;padding:8px;border:2px solid}
 .hd-dir small{display:block;font-family:inherit;font-size:.3em;color:var(--muted);letter-spacing:.06em}
 .hd-dir.hi{color:#5cb8ff;border-color:#2f8cf0;background:rgba(47,140,240,.12)}
@@ -1129,6 +1132,13 @@ body.ad .tb-head b{font-size:min(9cqh,6cqw)}body.ad .tb-head b.cur{font-size:min
 .hl-gauge svg{width:100%;height:100%;overflow:visible}
 .hl-gauge text{text-anchor:middle;dominant-baseline:central;font-family:var(--cond);font-weight:700}
 .hl-msg{text-align:center;font-family:var(--cond);font-weight:700;font-size:clamp(1.2rem,5vw,2rem);color:var(--text)}
+.ng.hlm{gap:4px}
+.ng.hlm .hl-lims>div{padding:3px 4px;border-radius:14px}
+.ng.hlm .hl-lims small{font-size:.78rem}
+.ng.hlm .hl-lims b{font-size:2.6rem}
+.ng.hlm .hl-gauge{margin:-6px -10px 0;width:calc(100% + 20px)}
+.ng.hlm .hl-gauge svg{max-height:none}
+.ng.hlm .hl-msg{font-size:1.15rem;line-height:1.15}
 .hl-msg.hi{color:#5cb8ff}.hl-msg.lo{color:#ffb44d}.hl-msg.bust{color:#ff5c6c}
 body.ad .hl-msg{font-size:min(7cqh,4cqw)}
 .steal-box{flex:none;text-align:center;border:2px solid #ffd23d;background:rgba(255,210,61,.1);border-radius:16px;padding:6px 14px;margin:4px auto 0;max-width:100%}
@@ -1174,6 +1184,13 @@ body.man .nexthint span{white-space:normal;display:-webkit-box;-webkit-line-clam
 @keyframes ballBob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-6%) rotate(20deg)}}
 .pt.ballown{box-shadow:inset 0 0 0 2px var(--pc),0 0 18px color-mix(in srgb,var(--pc) 45%,transparent)}
 .pt .ballico{font-size:.8em;vertical-align:.08em}
+/* Darts-Ball am Handy (Spielerzeilen) */
+.mr.ballown{box-shadow:inset 0 0 0 2px var(--pc),0 0 16px color-mix(in srgb,var(--pc) 40%,transparent)}
+.mr .ballico{font-size:.55em;vertical-align:.3em;margin-left:.1em;display:inline-block;animation:ballBob 1.6s ease-in-out infinite}
+.mr .btag{display:inline-block;padding:0 6px;border-radius:99px;background:var(--pc);color:#071018;font-weight:900;font-size:.72rem;letter-spacing:.03em}
+.mr .mr-w .bst{font-weight:800;font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1 1 auto}
+.mr .bstat{display:flex;gap:14px;justify-content:center;font-size:.78rem;color:var(--muted);font-weight:700}
+.mr .bstat b{color:var(--text);font-size:1.05em}
 /* ===== Rechner-Menü: Stufe 1 große Kacheln + Beschreibung, Stufe 2 Einstellungen ===== */
 #gameInfo,#optHead{display:none}
 @media(min-width:901px){
@@ -1431,6 +1448,7 @@ body.man.mrows .ng.mhead .tb-head{margin:0}
 .mr .mr-d small{font-family:system-ui;font-size:.55rem;font-weight:800;font-style:normal;color:var(--muted)}
 .mr.wd{grid-template-areas:"bar big d1 d2 d3 c1 c2" "bar name w w w w w"}
 .mr .mr-w{grid-area:w;justify-content:flex-start;gap:8px;padding:5px 8px}
+.mr.wd.has-note{grid-template-areas:"bar big d1 d2 d3 c1 c2" "bar name w w w w w" "bar note note note note note note"}
 .klb{flex:1;display:flex;gap:3px;height:20px}
 .klb i{flex:1;border-radius:4px;background:var(--pc);box-shadow:0 0 6px color-mix(in srgb,var(--pc) 45%,transparent)}
 .klb i.off{background:color-mix(in srgb,var(--pc) 10%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pc) 45%,transparent)}
@@ -2668,8 +2686,13 @@ document.addEventListener('click',e=>{const h=e.target.closest&&e.target.closest
 function loadOpts(){Object.keys(GROUPS).forEach(loadG);crOwn=store.get('o_crOwn',[15,16,17,18,19,20,25]);renderCrOwn();secNums=store.get('o_secNums',[20,19,18,25]);renderSecNums();dblCoNums=store.get('o_dblCoNums',[32]);renderDblCoNums();mFormat=store.get('o_mFormat','race');updOpts()}
 
 const OPTBOX={golf:'optGolf',killer:'optKiller',x121:'optX121',conquer:'optConquer',boccia:'optBoccia',x01:'optX01',cricket:'optCricket',atc:'optATC',shanghai:'optShanghai',dartfell:'optDartfell',hilo:'optHilo',hs:'optHs',sector:'optSector',dbl:'optDbl',bulls:'optBulls',dd:'optDD',ball:'optBall',lms:'optLMS',zones:'optZones',br:'optBR'};
+// Nur mit Autodarts (Mo 19.12.): Boccia, Zonen, Battle Royale brauchen echte Trefferpositionen – von Hand zu ungenau
+const AD_ONLY_MODES=['boccia','zones','br'];
+const manOff=m=>inputMode!=='autodarts'&&AD_ONLY_MODES.includes(m);
 function validateMode(){
  if(mode&&!OPTBOX[mode])mode=null;
+ if(mode&&manOff(mode))mode=null;
+ document.querySelectorAll('.mode-tile').forEach(t=>t.classList.toggle('hidden',manOff(t.dataset.mode)));
  document.querySelectorAll('.mode-tile').forEach(t=>t.classList.toggle('active',t.dataset.mode===mode));
  for(const k in OPTBOX)$(OPTBOX[k]).classList.toggle('hidden',mode!==k);
  if(!mode)$('modes').classList.add('open');
@@ -2884,7 +2907,7 @@ function roundUI(g){
  // ohne Kopfzeile (z. B. Shanghai, Boccia, Erobern am Handy) bleibt die Runde in der Unterzeile unter dem Titel
  else if(['stage','sideBoard','side'].some(id=>{const e=$(id);return e&&e.offsetParent!==null&&new RegExp(lb+'\\s*'+n+'\\s*/','i').test(e.innerText||'')}))sub.textContent=(t.slice(0,m.index)+t.slice(m.index+m[0].length)).replace(/^\s*·\s*/,'').replace(/\s*·\s*$/,'').replace(/·\s*·/,'·');   // steht schon in der Mitte (z. B. Shanghai Autodarts)
  const R=Shell.rnd&&Shell.rnd.gid===Shell.gid?Shell.rnd:(Shell.rnd={gid:Shell.gid,n:n,x:xtra});
- if(n>R.n||xtra&&!R.x){const first=xtra&&!R.x;R.n=Math.max(R.n,n);R.x=R.x||xtra;if(!g.over())roundFlash(lb,n,of,last,xtra,first)}
+ if(n>R.n||xtra&&!R.x){const first=xtra&&!R.x;R.n=Math.max(R.n,n);R.x=R.x||xtra;if(!g.over()&&isAD())roundFlash(lb,n,of,last,xtra,first)}   // große Runden-Einblendung nur mit Autodarts (Mo 19.12.: manuell nicht)
 }
 function roundFlash(lb,n,of,last,xtra,first){
  document.querySelectorAll('.rflash').forEach(e=>e.remove());
@@ -5226,7 +5249,8 @@ const HiLo=(()=>{
   const N=72;for(let k=0;k<=N;k++){const v=M*k/N,a=ang(v),[x1,y1]=pol(80,a),[x2,y2]=pol(110,a);
    g+='<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+(S.visit.length&&v<=s?col:'#26394a')+'" stroke-width="3.2" stroke-linecap="round"/>'}
   const step=M>120?30:15;for(let v=step;v<M;v+=step){const [x,y]=pol(64,ang(v));g+='<text x="'+x+'" y="'+y+'" font-size="13" fill="#cfd8df">'+v+'</text>'}
-  g+='<text x="0" y="22" font-size="'+(String(big).length>3?46:66)+'" fill="'+col+'">'+big+'</text>';
+  const mb=typeof mobG==='function'&&mobG();   // Handy: Zahl im Tacho größer
+  g+='<text x="0" y="'+(mb?18:22)+'" font-size="'+(String(big).length>3?(mb?58:46):(mb?92:66))+'" fill="'+col+'">'+big+'</text>';
   return '<div class="hl-gauge"><svg viewBox="-135 -135 270 215" preserveAspectRatio="xMidYMid meet">'+g+'</svg></div>'}
  self.render=()=>{
   const p=S.players[S.cur],ad=isAD(),solo=S.players.length===1,s=sum(),r=S.res;
@@ -5245,9 +5269,9 @@ const HiLo=(()=>{
   }else{
    $('pStrip').classList.toggle('hidden',solo);
    $('pStrip').innerHTML=S.players.map((q,i)=>stripTile(q,i===S.cur,heartsTxt(q.lives,S.o.lives),q.out?'raus':'✓ '+q.ok,q.out?' out':'')).join('');
-   $('stage').innerHTML='<div class="ng">'+lims()+gauge(s,big,col)+'<div class="hl-msg '+mcls+'">'+txt+'</div></div>';
+   $('stage').innerHTML='<div class="ng'+(mobG()?' hlm':'')+'">'+lims()+gauge(s,big,col)+'<div class="hl-msg '+mcls+'">'+txt+'</div></div>';
   }
-  $('gMsg').innerHTML='<b style="color:'+p.color+'">'+esc(p.name)+(solo?'':' ist dran')+' · '+p.lives+' ♥</b><span>'+(solo?'Geschafft: '+p.ok:'Noch im Spiel: '+alive().length)+'</span>';
+  $('gMsg').innerHTML=!ad&&mobG()?'':'<b style="color:'+p.color+'">'+esc(p.name)+(solo?'':' ist dran')+' · '+p.lives+' ♥</b><span>'+(solo?'Geschafft: '+p.ok:'Noch im Spiel: '+alive().length)+'</span>';   // Handy: Leben stehen in der Leiste, Platz für den Tacho
   $('visit').innerHTML=visitHTML(S.visit.map(d=>({label:d.label,sub:String(d.v),cls:d.v?'good':'bad'})),S.hold);
   mobVis(S.players.map((q,i)=>i===S.cur?S.visit:q.last||[]),d=>({label:d.label,sub:String(d.v),cls:d.v?'good':'bad'}),S.hold,S.cur);
  };
@@ -5313,22 +5337,22 @@ const HiLoDuel=(()=>{
    rows:s.map((p,i)=>({name:p.name,color:p.color,rank:rk[i],main:p.pts,cells:[sgn(p.marg),p.pts-p.ledW,p.ledW+' / '+p.led,fmt1(p.hiN?p.hiS/p.hiN:null),fmt1(p.loN?p.loS/p.loN:null)]}))})};
  self.finishNow=()=>{if(S){S.over=true;S.hold=false;self.finish()}};
  self.matchCols=M=>({cols:['Punkte','Vorsprung'],cells:p=>{const a=M.acc[M.key(p)]||{};return [a.hlPts||0,sgn(a.hlMarg||0)]}});
- function statusOf(i){if(i===S.order[0])return S.target!=null?{t:'Vorgabe '+S.target,c:'lead'}:{t:'legt vor',c:'lead'};
+ function statusOf(i){if(i===S.order[0])return S.target!=null?{t:'Vorgabe '+S.target,c:'lead'}:{t:'Vorleger',c:'lead'};
   const r=S.res.find(x=>x.i===i);if(r)return {t:(r.r==='win'?'✓ ':r.r==='tie'?'= ':'✗ ')+r.v,c:r.r};return null}
  function center(){const L=S.players[S.order[0]],p=S.players[S.cur],lead=S.k===0,s=S.visit.length?vsum(S.visit):null;
   const dn=S.dir==='hi'?'↑ HÖHER':S.dir==='lo'?'↓ TIEFER':'?';
-  let h='<div class="hd-top"><span>Runde <b>'+(S.round+1)+'</b> / '+S.rounds+'</span><span>Vorlage: <b style="color:'+L.color+'">'+esc(L.name)+'</b></span></div>';
+  let h='<div class="hd-top"><span class="hd-rnd'+(S.round+1>=S.rounds?' last':'')+'">Runde <b>'+(S.round+1)+'</b> / '+S.rounds+'</span><span>Vorlage: <b style="color:'+L.color+'">'+esc(L.name)+'</b></span></div>';
   if(!S.dir){const c=S.players[chooser()];
    h+='<div class="hd-pick"><div class="hd-q"><b style="color:'+c.color+'">'+esc(c.name)+'</b> wählt die Richtung'+(S.o.dir==='next'?' für '+esc(L.name):'')+'</div><div class="hd-btns"><button data-hld="hi" class="hi">↑ Höher</button><button data-hld="lo" class="lo">↓ Tiefer</button></div></div>';
    return h}
   h+='<div class="hd-dir '+S.dir+'">'+dn+(S.dir==='lo'?'<small>Miss = '+MISS+'</small>':'')+'</div>';
   h+='<div class="hd-row"><div class="hd-box tgt"><small>Vorgabe</small><b>'+(S.target==null?'–':S.target)+'</b></div><div class="hd-box cur" style="--pc:'+p.color+'"><small>'+(lead?'Vorlage':'Aufnahme')+' · '+esc(p.name)+'</small><b class="'+(lastK!==S.visit.length+'|'+S.cur?'pop':'')+'">'+(s==null?'–':s)+'</b></div></div>';
   let msg;
-  if(lead)msg=S.hold?'Vorgabe steht: '+S.target+' – jetzt '+(S.dir==='hi'?'höher':'tiefer')+'!':esc(L.name)+' legt vor – 3 Darts'+(S.dir==='lo'?', jeder Dart zählt (Miss = '+MISS+')':'');
+  if(lead)msg=S.hold?'Vorgabe steht: '+S.target+' – jetzt '+(S.dir==='hi'?'höher':'tiefer')+'!':'';   // kein „x legt vor – 3 Darts“ (Mo 19.12.: steht schon oben als Vorlage)
   else if(S.hold){const r=S.res[S.res.length-1];msg=r.r==='win'?'Geschlagen! +1 für '+esc(p.name):r.r==='tie'?'Gleichstand – kein Punkt':'Vorgabe gehalten'}
   else msg=(S.dir==='hi'?'Mehr als ':'Weniger als ')+S.target+' nötig'+(S.dir==='hi'&&s!=null&&s<=S.target?' · noch '+(S.target-s+1)+' fehlen':'');
   if(S.k===S.order.length-1&&S.hold)msg+=S.lw?' · 🏆 '+esc(L.name)+' hält gegen alle: +1':'';
-  h+='<div class="hl-msg">'+msg+'</div>';
+  if(msg)h+='<div class="hl-msg">'+msg+'</div>';
   if(S.prev&&S.k===0&&!S.visit.length){const P=S.prev,PL=S.players[P.lead];h+='<div class="hd-prev">Letzte Runde: '+esc(PL.name)+' '+P.target+' '+(P.dir==='hi'?'↑':'↓')+' · '+P.res.map(x=>esc(S.players[x.i].name)+' '+x.v+(x.r==='win'?' ✓':x.r==='tie'?' =':' ✗')).join(' · ')+(P.lw?' · 🏆 +1 '+esc(PL.name):'')+'</div>'}
   return h}
  self.render=()=>{const p=S.players[S.cur],ad=isAD(),item=d=>({val:dv(d),label:d.label,cls:d.v?'good':'bad'});
@@ -5336,7 +5360,7 @@ const HiLoDuel=(()=>{
   const c=center();
   if(ad){
    $('pStrip').innerHTML=S.players.map((q,i)=>{const act=i===S.cur,st=statusOf(i),isN=!act&&S.order[S.k+1]===i;
-    return pcard(q,{active:act,next:isN,tag:act?(S.k===0?'legt vor':'am Wurf'):isN?'als Nächstes':i===S.order[0]?'Vorleger':'',
+    return pcard(q,{active:act,next:isN,tag:act?'am Wurf':isN?'als Nächstes':i===S.order[0]?'Vorleger':'',
      sub:'Vorsprung <b>'+sgn(q.marg)+'</b>'+(st?' · <span class="hd-st '+st.c+'">'+st.t+'</span>':''),big:q.pts,
      stats:[['Geschlagen',q.pts-q.ledW],['Gehalten',q.ledW+'/'+q.led],['Vorsprung',sgn(q.marg)]],
      vis:pvTiles((act?S.visit:q.last||[]).map(item),act,S.hold,null)})}).join('');
@@ -5347,7 +5371,7 @@ const HiLoDuel=(()=>{
    $('stage').innerHTML='<div class="ng hd">'+c+'</div>';
   }
   lastK=S.visit.length+'|'+S.cur;
-  $('gMsg').innerHTML='<b style="color:'+p.color+'">'+esc(p.name)+(S.k===0?' legt vor':' ist dran')+'</b><span>'+(S.target==null?'Vorgabe offen':'Vorgabe '+S.target+' '+(S.dir==='hi'?'↑':'↓'))+'</span>';
+  $('gMsg').innerHTML='';   // Vorgabe/Vorlage stehen schon in der Mitte (Mo 19.12.: kein doppeltes „x legt vor“)
   $('visit').innerHTML=visitHTML(S.visit.map(d=>({label:d.label,sub:String(dv(d)),cls:d.v?'good':'bad'})),S.hold);
   mobVis(S.players.map((q,i)=>i===S.cur?S.visit:q.last||[]),d=>({label:d.label,sub:String(dv(d)),cls:d.v?'good':'bad'}),S.hold,S.cur);
  };
@@ -5782,7 +5806,7 @@ const DDuel=(()=>{
    Anstoß (nach Tor Ball zum Gegner, zu Beginn beim Anwerfer), Torfeld-Wechsel (Tor/Runde/Halbzeit), Ballbesitz-Feld
    (Bull/zufällig/1-18-4…/1-2-3… → Bull = Nachspielzeit; Wechsel nach Tor oder nach X Aufnahmen), Spielende (Tore/Aufnahmen). */
 const DartsBall=(()=>{
- let S=null;const self={adLayout:'arena',tapBoard:true,tap:boardTap};
+ let S=null;const self={adLayout:'arena',tapBoard:true,tap:boardTap,mobPad:true};   // Handy: Zahlenfeld + Spielerzeilen statt Scheibe
  const RN={all:'Ganzes Feld',double:'Double',triple:'Triple',single:'Single',inner:'Single innen',outer:'Single außen'};
  const CW=[1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5,20],NUM=[...Array(20)].map((_,i)=>i+1);
  const hitR=(r,t,nn,m,inn)=>{if(nn!==t)return false;if(t===25)return true;if(r==='all')return true;
@@ -5887,7 +5911,7 @@ const DartsBall=(()=>{
   const bal=S.ball<0?'frei':esc(S.players[S.ball].name);
   const head='<div class="tb-head" style="--pc:'+p.color+'"><div><small>Spielstand</small><b class="cur" style="white-space:nowrap"><span style="color:'+A.color+'">'+A.goals+'</span> : <span style="color:'+B.color+'">'+B.goals+'</span></b><em>'+(S.o.end==='goals'?'bis '+S.o.goals:S.half?'2. Halbzeit':'1. Halbzeit')+'</em></div>'+
    '<div><small>Ziel</small><b class="cur">'+(t.k==='pos'?pl():pre(t.r,t.n))+'</b><em>'+(t.k==='goal'?'Tor!':t.k==='parry'?'Parade '+S.pend.sv+'/'+S.o.parryN:'Ball holen')+'</em></div>'+
-   (S.ball<0?'<div><small>Ballbesitz</small><b>–</b><em>Ball frei</em></div>':'<div class="ball-own" style="--bc:'+S.players[S.ball].color+'"><small>⚽ Ballbesitz</small><b class="cur" style="color:'+S.players[S.ball].color+'">'+esc(S.players[S.ball].name.length>7?ini(S.players[S.ball].name):S.players[S.ball].name)+'</b><em>⚽ am Ball</em></div>')+'</div>';
+   (S.ball<0?'<div><small>Ballbesitz</small><b>–</b><em>Ball frei</em></div>':'<div class="ball-own" style="--bc:'+S.players[S.ball].color+'"><small>⚽ Ballbesitz</small><b class="cur" style="color:'+S.players[S.ball].color+'">'+esc(S.players[S.ball].name.length>(mobG()?0:7)?ini(S.players[S.ball].name):S.players[S.ball].name)+'</b><em>⚽ am Ball</em></div>')+'</div>';
   const board=tgtBoard(st,S.visit.map(d=>d.pos?{...d.pos,ok:d.ok}:null),ad?'':'boc-main');
   const item=d=>({val:d.label,label:d.note,cls:d.cls});
   const pq=q=>pct(q.poss,S.total);
@@ -5895,7 +5919,21 @@ const DartsBall=(()=>{
     stats:q=>[['Ballbesitz',pq(q)],['Ballgewinne',q.wins]].concat(S.o.parry?[['Paraden',q.saves]]:[['Schüsse',q.shots]]),item});
    if(S.ball>=0&&$('pStrip').children[S.ball])$('pStrip').children[S.ball].classList.add('ballown');
    $('stage').innerHTML='';$('sideBoard').innerHTML=tbSide(p.color,head,board,null)}
-  else{$('pStrip').classList.remove('hidden');$('pStrip').innerHTML=S.players.map((q,i)=>stripTile(q,i===S.cur,q.goals+(S.ball===i?' <span class="ballico">⚽</span>':''),'Tor '+gl(i)+' · '+pq(q),S.ball===i?' ballown':'')).join('');
+  else if(mobG()){mobMode(1);   // Handy (manuell): keine Scheibe, Zeilen wie X01/Killer mit Ballbesitz, Tor, Verteidigen, Paraden
+   const stat=i=>{const o=1-i;
+    if(S.pend&&S.pend.by===o)return '🧤 Parieren: '+gl(i)+' treffen'+(S.o.parryN>1?' ('+S.pend.sv+'/'+S.o.parryN+')':'');
+    if(S.pend&&S.pend.by===i)return '⚽ Schuss aufs Tor – '+esc(S.players[o].name)+' pariert';
+    if(S.ball===i)return '⚽ Am Ball → schießt auf '+gl(o);
+    if(S.ball===o)return '🛡 Verteidigt '+gl(i)+' · Ball über '+pl();
+    return 'Ball frei – '+pl()+' holt ihn'};
+   const S2=Match.on&&Match.o.sets>1,mp=q=>Match.on?Match.pl.find(x=>x.name===q.name&&x.color===q.color):null;
+   $('stage').innerHTML='<div class="ng mhead">'+head+'</div>'+mobRows(S.players.map((q,i)=>{const act=i===S.cur,v=act?S.visit:q.last||[];
+    return {color:q.color,active:act,cls:S.ball===i?'ballown':'',big:q.goals+(S.ball===i?'<span class="ballico">⚽</span>':''),dn:q.darts,name:q.name,
+     darts:v.map(d=>({l:d.label,rt:(d.note||'').replace(/ \d+ : \d+$/,''),cls:d.cls||''})),
+     cells:Match.on?[[mp(q)?mp(q).legs:0,'Legs'],S2?[mp(q)?mp(q).sets:0,'Sets']:[gl(i),'Eig. Tor']]:[[gl(i),'Eig. Tor'],[pq(q),'Besitz']],
+     wide:'<div class="bst">'+stat(i)+'</div>',
+     note:'<span class="bstat"><span><b>'+q.wins+'</b> Ballgewinne</span><span><b>'+q.shots+'</b> Schüsse</span>'+(S.o.parry?'<span><b>'+q.saves+'</b> Paraden</span>':'')+(Match.on?'<span><b>'+pq(q)+'</b> Besitz</span>':'')+'</span>'}}))}
+  else{mobMode(0);$('pStrip').classList.remove('hidden');$('pStrip').innerHTML=S.players.map((q,i)=>stripTile(q,i===S.cur,q.goals+(S.ball===i?' <span class="ballico">⚽</span>':''),'Tor '+gl(i)+' · '+pq(q),S.ball===i?' ballown':'')).join('');
    $('stage').innerHTML='<div class="ng">'+head+'<div class="tb-box">'+board+'</div></div>'}
   $('gMsg').innerHTML='<b style="color:'+p.color+'">'+esc(p.name)+' ist dran</b><span>'+t.txt+'</span>';
   $('visit').innerHTML=visitHTML(S.visit.map(d=>({label:d.label,sub:d.note,cls:d.cls})),S.hold);
@@ -6288,7 +6326,9 @@ window.addEventListener('resize',applyHandy);
  {const o=document.createElement('option');o.value='';o.disabled=true;o.textContent='Spiel wählen …';sel.appendChild(o)}
  const isTr=t=>t.classList.contains('train')||t.dataset.mode==='x121';   // 121 = Checkout-Training
  grp('Spiele',tiles.filter(t=>!isTr(t)));grp('Training',tiles.filter(isTr));
- window.syncModeSel=()=>{if(mode&&sel.querySelector('option[value="'+mode+'"]'))sel.value=mode;else sel.value='';
+ const allO=[...sel.querySelectorAll('optgroup>option')].map(o=>[o,o.parentNode]);   // Handy-Liste: Nur-Autodarts-Spiele manuell ganz herausnehmen
+ window.syncModeSel=()=>{allO.forEach(([o,g])=>{if(manOff(o.value))o.remove();else g.appendChild(o)});
+  if(mode&&sel.querySelector('option[value="'+mode+'"]'))sel.value=mode;else sel.value='';
   const t=mode&&document.querySelector('.mode-tile[data-mode="'+mode+'"]');info.textContent=t?t.querySelector('small').textContent:'Bitte ein Spiel wählen.'};
  sel.onchange=()=>{mode=sel.value;store.set('mode',mode);$('modes').classList.remove('open');validateMode()};
  const vm=validateMode;validateMode=function(){const r=vm.apply(this,arguments);syncModeSel();return r};
