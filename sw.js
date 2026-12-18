@@ -1,6 +1,6 @@
 // Darts Arena – Service Worker: App offline verfügbar, Updates kommen automatisch.
 // Seite: erst Netz (neueste Version), ohne Netz aus dem Speicher. Icons/Manifest: aus dem Speicher.
-const CACHE = 'darts-arena-v1';
+const CACHE = 'darts-arena-v2';
 const FILES = ['./', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {

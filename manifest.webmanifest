@@ -1,6 +1,6 @@
 {
-  "name": "Darts Arena",
-  "short_name": "Darts",
+  "name": "DartsArena",
+  "short_name": "DartsArena",
   "description": "Darts-Spiele mit manueller Eingabe",
   "id": "./",
   "start_url": "./",

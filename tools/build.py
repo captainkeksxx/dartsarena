@@ -54,6 +54,8 @@ REPL = [
      "if(true){$('mirrorOn').disabled=true;$('mirrorOn').checked=false;mirrorInfo('Nur am PC über darts_server.py.')}"),
     # Adresse zum Teilen = diese Seite
     ("let url=location.origin+'/';", "let url=location.href.split(/[?#]/)[0];"),
+    # App-Name auf dem iPad-Startbildschirm
+    ('<meta name="apple-mobile-web-app-title" content="Darts">', '<meta name="apple-mobile-web-app-title" content="DartsArena">'),
     # Erzwungenes Vollbild nicht in der installierten App (dort gibt es schon keine Adressleiste)
     ("if(!handyOn()||d.fullscreenElement", "if(!handyOn()||matchMedia('(display-mode: standalone)').matches||d.fullscreenElement"),
 ]
