@@ -1,0 +1,13 @@
+{
+  "name": "dartsarena-android",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Android-App (Capacitor-Hülle) für DartsArena – wird von .github/workflows/android-app.yml gebaut",
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/cli": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
+    "@capawesome/capacitor-live-update": "^9.0.2"
+  }
+}

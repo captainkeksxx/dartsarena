@@ -1,0 +1,19 @@
+{
+  "appId": "de.captainkeksxx.dartsarena",
+  "appName": "DartsArena",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true
+  },
+  "android": {
+    "allowMixedContent": true,
+    "backgroundColor": "#06090f"
+  },
+  "plugins": {
+    "LiveUpdate": {
+      "readyTimeout": 15000,
+      "autoDeleteBundles": true
+    }
+  }
+}

@@ -160,9 +160,25 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return self.sync_post()
         return self.proxy("POST") if self.path.startswith("/api/") else self.send_error(405)
 
+    def do_OPTIONS(self):
+        # CORS-Vorabfrage (Android-App: Seite läuft auf http://localhost, fragt den PC im WLAN direkt ab)
+        self.send_response(204)
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, HEAD, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", self.headers.get("Access-Control-Request-Headers") or "Content-Type")
+        self.send_header("Access-Control-Max-Age", "600")
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
     def end_headers(self):
         if not self.path.startswith(("/api/", "/sync")):
             self.send_header("Cache-Control", "no-store")
+        p = self.path.split("?")[0]
+        if p.startswith("/api/") or p in ("/info.json", "/sync"):
+            # Android-App (andere Herkunft) darf Autodarts-Daten, PC-Infos und Spiegelung lesen
+            if self.command == "OPTIONS" or not p.startswith("/api/"):  # /api/-Antworten: setzt proxy() selbst
+                self.send_header("Access-Control-Allow-Origin", "*")
+            if self.headers.get("Access-Control-Request-Private-Network"):
+                self.send_header("Access-Control-Allow-Private-Network", "true")
         super().end_headers()
 
     # ---------- Altlast: Service Worker der verworfenen „DartsArena PC“-App entfernt sich selbst ----------
