@@ -115,6 +115,10 @@ Seit 18.12.2026 ist jede Änderung ein **Git-Commit** im Repo – alte Stände h
 - **Startseite der Handy-App:** oben „Manuell“, darunter die Gruppe „Autodarts“ (Kachel + aufklappbare PC-Einstellung + „PC-Adresse ändern“).
 - **Autodarts über den PC:** Kachel „Autodarts“ = zum PC wechseln (`http://<PC>:<Port>/`, Standard-Port 8780). Die PC-Adresse wird beim ersten Tipp abgefragt – per **„📷 QR-Code vom PC scannen“** (QR-Code aus „Auf Handy / Tablet öffnen“ am PC; Kamera über `BarcodeDetector`, sonst `pwa/jsqr.js` = jsQR 1.4.0, Apache-2.0, nur bei Bedarf geladen) oder von Hand – und auf dem Gerät gemerkt (`darts.pcAddr` = {host, port}), danach reicht ein Tipp; „🖥️ PC-Adresse ändern“ darunter. Die Kästen „Autodarts-Verbindung“ und „Auf Handy / Tablet öffnen“ sind in der Handy-App ausgeblendet. Die Handy-App selbst kann den PC nicht direkt abfragen (HTTPS-Seite → kein Zugriff auf http im WLAN), deshalb wird zur PC-Seite gewechselt; auf Android öffnet sie sich als Browser-Fenster über der App, Zurück führt zur App.
 - „Manuell“ spielt direkt auf dem Gerät, auch ohne PC und Internet.
+- **PC-Seite als eigene App „DartsArena PC“** (ohne Adressleiste, öffnet direkt das Spielmenü mit Autodarts). Einmal pro Handy:
+  1. In Chrome `chrome://flags` öffnen, nach „Insecure origins treated as secure“ suchen, die PC-Adresse eintragen (z. B. `http://192.168.178.20:8780`), auf „Enabled“ stellen, „Relaunch“.
+  2. In Chrome die PC-Adresse öffnen → Menü ⋮ → „App installieren“ bzw. „Zum Startbildschirm hinzufügen“.
+  Grund: Chrome installiert Apps nur von https oder vertrauenswürdigen Adressen. Der Server liefert dafür `/pc.webmanifest`, `/pc-sw.js` (speichert nichts) und Icons aus `pwa/`.
 
 ---
 
@@ -353,7 +357,9 @@ Ausführliche technische Einträge: `CLAUDE (2).md`.
 | 19.12.2026 | **Menü: Spielerzahl prüft Spielauswahl neu** (Mo): Spieler hinzufügen/löschen (auch Bot) ruft jetzt `validateMode()` auf (`renderRoster`, nur wenn sich die Zahl ändert, `rosterN`). Vorher blieb z. B. Boccia mit 1 → 2 Spielern gesperrt, bis man das Spiel neu antippte; betraf auch Killer, Darts-Ball, Higher & Lower „Vorlegen“. |
 | 19.12.2026 | **Startseite: Manuell oben, Autodarts darunter** (Mo) – am PC wie in der Handy-App. | Commit |
 | 19.12.2026 | **Zurücktaste überall, kein Vollbild aus der Handy-App** (Mo): Handy-Zurücktaste = Seite zurück jetzt in der normalen HTML (auch PC-Seite auf dem Handy, Spiegelung): Fenster zu → im Spiel „Spiel beenden?“ → Endscreen → Spielauswahl → Start → Seite verlassen. Kein erzwungenes Vollbild in der installierten App und wenn die PC-Seite aus der Handy-App geöffnet wird (`?app=1` → `sessionStorage darts.fromApp`, `noFull()`). | Commit |
-| 19.12.2026 | Handy-App → PC: Seite öffnet direkt im Spielmenü (Autodarts schon gewählt, `?app=1` → `appStart`), Android öffnet sie im normalen Chrome (`intent://…package=com.android.chrome`) statt im Fenster über der App. |
+| 19.12.2026 | Handy-App → PC: Seite öffnet direkt im Spielmenü (Autodarts schon gewählt, `?app=1` → `appStart`), Android öffnet sie im normalen Chrome (`intent://…package=com.android.chrome`) statt im Fenster über der App. | Commit |
+| 19.12.2026 | **PC-Seite als eigene App „DartsArena PC“**: `darts_server.py` liefert `/pc.webmanifest` (Start `/?app=1`), `/pc-sw.js` (ohne Cache) und `/pc-icon-*.png` (aus `../pwa/`); die HTML hängt das Manifest an, wenn sie vom Server kommt. Handy: in Chrome unter `chrome://flags` „Insecure origins treated as secure“ die PC-Adresse eintragen, dann „App installieren“. | Commit |
+
 ---
 
 ## 9. Offene Ideen

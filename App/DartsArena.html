@@ -6648,6 +6648,8 @@ GFX.help();
  check();setInterval(check,30000);})();
 </script>
 <script>
+// Vom PC-Server geliefert (nicht Handy-App): PC-Seite als eigene App „DartsArena PC“ installierbar
+if(/^https?:$/.test(location.protocol)&&!document.querySelector('link[rel="manifest"]')){fetch('/pc.webmanifest').then(r=>{if(!r.ok)return;const l=document.createElement('link');l.rel='manifest';l.href='/pc.webmanifest';document.head.appendChild(l);if('serviceWorker'in navigator)navigator.serviceWorker.register('/pc-sw.js').catch(()=>{})}).catch(()=>{})}
 // Aus der Handy-App geöffnet (?app=1): Autodarts ist schon gewählt → direkt ins Spielmenü
 if(appStart&&$('scrStart')&&!$('scrStart').classList.contains('hidden')){const b=document.querySelector('#inputSw [data-v="autodarts"]');if(b)b.click()}
 // Handy-Zurücktaste = eine Seite zurück (Fenster zu → im Spiel „Spiel beenden?“ → Endscreen → Spielauswahl → Start → Seite verlassen)
