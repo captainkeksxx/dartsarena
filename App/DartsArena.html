@@ -1210,7 +1210,7 @@ body.man .nexthint span{white-space:normal;display:-webkit-box;-webkit-line-clam
 .mr .mr-d.lmsk.bad{opacity:.6}
 body.man.mrows .mrows-list.fill>.mr .mr-d.lmsk{font-size:clamp(.9rem,min(24cqh,9cqw),2.1rem)}
 body.man.mrows .mrows-list.fill>.mr .mr-d.lmsk small{font-size:clamp(.4rem,min(7.5cqh,3.2cqw),.85rem);color:inherit}
-.tb-head.lmsh b.lrl{color:#ff8a96}
+.tb-head b.lrl{color:#ff8a96}
 .mr .mr-big.bgl .bgoal{color:var(--pc)}
 .mr .mr-big.bgl3 .bgoal{font-size:.62em}
 .mr .mr-big.bgl4 .bgoal{font-size:.46em;white-space:normal;line-height:1.05}
@@ -5810,19 +5810,21 @@ const DDuel=(()=>{
  const st=(num,rg)=>{if(!S.o.seq.includes(num)||!rings(num).includes(rg))return '';const o=S.owner[num];
   if(o===-1)return 'miss';if(o!=null)return S.players[o].color;return num===tgt()&&!S.over?'cur':''};
  self.render=()=>{const p=S.players[S.cur],ad=isAD(),solo=n()===1,t=tgt(),done=S.ti>=S.o.seq.length;
-  $('gTitle').textContent='Doppel-Duell';$('gSub').textContent=RN[S.o.ring]+' · Feld '+Math.min(S.ti+1,S.o.seq.length)+' / '+S.o.seq.length+' · offen '+openPts()+' Punkte';
-  const nx=S.o.seq.slice(S.ti+1,S.ti+4).map(pre).join(' · ')||'–';
+  $('gTitle').textContent='Doppel-Duell';$('gSub').textContent=RN[S.o.ring]+' · offen '+openPts()+' Punkte';
+  const nx=S.o.seq.slice(S.ti+1,S.ti+4).map(pre).join(' · ')||'–';const nx2=S.o.seq.slice(S.ti+1,S.ti+4).map(pre);
   const lead=solo?'':(()=>{const o=Math.max(...S.players.filter(q=>q!==p).map(q=>q.pts));const d=p.pts-o;return d>0?'+'+d+' vorn':d<0?d+' hinten':'gleich'})();
-  const head='<div class="tb-head" style="--pc:'+p.color+'"><div><small>Ziel</small><b class="cur">'+(done?'✓':pre(t))+'</b><em>'+(done?'alle Felder gespielt':'= '+val(t)+' Punkte'+(sub()?' · '+sub():''))+'</em></div><div><small>Danach</small><b class="nx">'+nx+'</b></div><div><small>Punkte</small><b>'+p.pts+'</b><em>'+(lead||p.hits+' Felder')+'</em></div></div>';
+  const fi=Math.min(S.ti+1,S.o.seq.length),fN=S.o.seq.length;   // Kopf (Mo 19.12.): Feld x/y · Ziel · Danach, Punkte stehen bei den Spielern
+  const head='<div class="tb-head" style="--pc:'+p.color+'"><div><small>Feld</small><b class="'+(fi>=fN&&!done?'lrl':'')+'">'+fi+'</b><em>von '+fN+'</em></div><div><small>Ziel</small><b class="cur">'+(done?'✓':pre(t))+'</b><em>'+(done?'alle Felder gespielt':'= '+val(t)+' Punkte'+(sub()?' · '+sub():''))+'</em></div><div><small>Danach</small><b class="nx">'+(nx2[0]||'–')+'</b><em>'+(nx2.length>1?'dann '+nx2.slice(1).join(' · '):nx2.length?'letztes Feld':'')+'</em></div></div>';
+  const hitT=d=>d.cls==='good'?{l:'✓',s:'Hit',cls:'good lmsk'}:{l:'✗',s:d.cls==='meh'?'außen':'Miss',cls:'bad lmsk'};
   const board=tgtBoard(st,S.visit.map(d=>d.pos?{...d.pos,ok:d.ok}:null),ad?'':'boc-main');
-  const item=d=>({val:d.label,label:d.note,cls:d.cls});
+  const item=d=>({val:d.cls==='good'?'✓':'✗',label:d.cls==='good'?'Hit':d.cls==='meh'?'außen':'Miss',note:d.cls==='good'?d.note:'',cls:d.cls});
   if(ad){$('pStrip').innerHTML=solo?'':trCards(S,n(),{sub:q=>'<b>'+q.hits+'</b> Felder · '+(q.won.slice(-4).map(pre).join(' ')||'–'),big:q=>q.pts,stats:q=>[['Felder',q.hits],['Quote',pct(q.hits,q.darts)],['Darts',q.darts]],item});
    $('stage').innerHTML='';$('sideBoard').innerHTML=tbSide(p.color,head,board,solo?pvTiles(S.visit.map(item),true,S.hold,null):null)}
-  else if(mobG()){mobMode(1);$('stage').innerHTML='<div class="ng mhead">'+head+'</div>'+mobRows(S.players.map((q,i)=>({color:q.color,active:i===S.cur,big:q.pts,dn:q.darts,name:q.name,darts:(i===S.cur?S.visit:q.last||[]).map(d=>({l:d.label,cls:d.cls})),sum:q.hits+' Felder · '+pct(q.hits,q.darts),cells:mobLS(q),avg:q.darts+' Darts'})))}
+  else if(mobG()){mobMode(1);$('stage').innerHTML='<div class="ng mhead">'+head+'</div>'+mobRows(S.players.map((q,i)=>({color:q.color,active:i===S.cur,big:q.pts,name:q.name,darts:(i===S.cur?S.visit:q.last||[]).map(hitT),sum:q.hits+' Felder · '+pct(q.hits,q.darts),cells:mobLS(q)})))}
   else{mobMode(0);$('pStrip').classList.toggle('hidden',solo);$('pStrip').innerHTML=S.players.map((q,i)=>stripTile(q,i===S.cur,q.pts,q.hits+' Felder · '+pct(q.hits,q.darts))).join('');$('stage').innerHTML='<div class="ng">'+head+'<div class="tb-box">'+board+'</div></div>'}
   const rule=[S.o.multi?'Treffer → weiter aufs nächste Feld':'Treffer → der Nächste ist dran',S.o.overEnd?'außen = Aufnahme vorbei':'',S.o.fast?'Runde ohne Treffer → Feld verfällt':''].filter(Boolean).join(' · ');
-  $('gMsg').innerHTML='<b style="color:'+p.color+'">'+esc(p.name)+(solo?'':' ist dran')+'</b><span>'+(done?'Alle Felder gespielt':'Ziel '+pre(t))+'</span>';
-  $('visit').innerHTML=visitHTML(S.visit.map(d=>({label:d.label,sub:d.note,cls:d.cls})),S.hold)};
+  $('gMsg').innerHTML='';   // Ziel steht im Kopf (Mo 19.12.)
+  $('visit').innerHTML=visitHTML(S.visit.map(d=>({label:d.cls==='good'?'✓ Hit':d.cls==='meh'?'✗ außen':'✗ Miss',sub:d.cls==='good'?d.note:'',cls:d.cls})),S.hold)};
  return self})();
 
 /* ================= DARTS-BALL =================
