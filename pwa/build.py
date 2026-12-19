@@ -52,9 +52,7 @@ PCLINK = """<style>
 (function(){
  const K='darts.pcAddr';
  const get=()=>{try{return JSON.parse(localStorage.getItem(K)||'null')}catch(e){return null}};
- const url=a=>{const hp=a.host+':'+(a.port||8780)+'/?app=1';
-  // Android: im normalen Chrome öffnen statt im Fenster über der App
-  return /Android/i.test(navigator.userAgent)?'intent://'+hp+'#Intent;scheme=http;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent('http://'+hp)+';end':'http://'+hp};
+ const url=a=>'http://'+a.host+':'+(a.port||8780)+'/?app=1';
  ['adBox','shareBox'].forEach(id=>{const e=document.getElementById(id);if(e)e.style.display='none'});
  const sw=document.getElementById('inputSw');if(!sw)return;
  const bA=sw.querySelector('[data-v="autodarts"]'),bM=sw.querySelector('[data-v="manual"]');

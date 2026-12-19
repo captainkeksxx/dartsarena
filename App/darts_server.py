@@ -116,22 +116,6 @@ def pump(src, dst):
                 pass
 
 
-# PC-Seite installierbar (Handy: Chrome-Flag „Insecure origins treated as secure“ mit der PC-Adresse).
-# Icons kommen aus ../pwa/ (liegt im Repo neben App/).
-PC_APP = {"/pc.webmanifest": "manifest", "/pc-sw.js": "sw",
-          "/pc-icon-192.png": "icon-192.png", "/pc-icon-512.png": "icon-512.png"}
-PC_MANIFEST = {
-    "id": "/pc", "name": "DartsArena PC", "short_name": "DartsArena PC",
-    "start_url": "/?app=1", "scope": "/", "display": "standalone",
-    "background_color": "#06090f", "theme_color": "#06090f",
-    "icons": [{"src": "/pc-icon-192.png", "sizes": "192x192", "type": "image/png"},
-              {"src": "/pc-icon-512.png", "sizes": "512x512", "type": "image/png"},
-              {"src": "/pc-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}],
-}
-# Bewusst ohne fetch-Handler: nichts wird zwischengespeichert, Autodarts/Spiegelung laufen unverändert.
-PC_SW = "self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));\n"
-
-
 class Handler(http.server.SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=FOLDER, **kwargs)
@@ -146,8 +130,6 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return self.info()
         if self.path.split("?")[0] == "/sync":
             return self.sync_get()
-        if self.path.split("?")[0] in PC_APP:
-            return self.pc_app(self.path.split("?")[0])
         if not self.map_index():
             return
         return super().do_GET()
@@ -180,28 +162,6 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if not self.path.startswith(("/api/", "/sync")):
             self.send_header("Cache-Control", "no-store")
         super().end_headers()
-
-    # ---------- PC-Seite als eigene App (Manifest, Service Worker, Icons) ----------
-    def pc_app(self, path):
-        kind = PC_APP[path]
-        if kind == "manifest":
-            data = json.dumps(PC_MANIFEST, ensure_ascii=False).encode()
-            ctype = "application/manifest+json"
-        elif kind == "sw":
-            data = PC_SW.encode()
-            ctype = "text/javascript"
-        else:
-            f = os.path.join(FOLDER, "..", "pwa", kind)
-            if not os.path.isfile(f):
-                return self.send_error(404)
-            with open(f, "rb") as fh:
-                data = fh.read()
-            ctype = "image/png"
-        self.send_response(200)
-        self.send_header("Content-Type", ctype)
-        self.send_header("Content-Length", str(len(data)))
-        self.end_headers()
-        self.wfile.write(data)
 
     # ---------- Infos für die Seite (Handy-Adresse) ----------
     def info(self):
