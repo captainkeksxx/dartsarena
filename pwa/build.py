@@ -91,7 +91,7 @@ PCLINK = """<style>
   const t=async(opt)=>{const c=new AbortController(),tm=setTimeout(()=>c.abort(),4000);try{return await fetch(u+'/api/state',{cache:'no-store',signal:c.signal,...opt})}finally{clearTimeout(tm)}};
   try{const r=await t({});if(r.status===502)err='PC antwortet, aber Autodarts (Board Manager) dort nicht.'}
   catch(e){try{await t({mode:'no-cors'});err='PC antwortet, aber der Server dort ist zu alt. Am Dart-PC die Startdatei mit Auto-Update (…-sync…) neu starten.'}
-   catch(e2){err='PC '+a.host+':'+(a.port||8780)+' nicht erreichbar. Läuft DartsArena am PC, gleiches WLAN, Adresse richtig?'}}
+   catch(e2){err='PC '+a.host+':'+(a.port||8780)+' nicht erreichbar. Läuft DartsArena am PC, gleiches WLAN, Adresse richtig? ('+(e2&&e2.message||e2)+')'}}
   sm.innerHTML=old;
   if(err){edit();let el=document.getElementById('pcErr');if(!el){el=document.createElement('div');el.id='pcErr';el.className='help';el.style.cssText='color:#ff8a80;font-weight:700';box.insertBefore(el,box.children[1])}el.textContent='⚠️ '+err;return}
   const el=document.getElementById('pcErr');if(el)el.remove();
@@ -138,9 +138,20 @@ PCLINK = """<style>
 </script>
 """
 
-APKHEAD = """<script>
+APKHEAD = r"""<script>
 // Android-App (android-app/): Kennung + Inhalts-Version; kein erzwungenes Vollbild (wie aus der Handy-App geöffnet)
 window.DA_APK={web:%s,pages:%s};try{sessionStorage.setItem('darts.fromApp','1')}catch(e){}
+// Anfragen an den PC im WLAN (http://<IP>…) laufen nativ über Android (CapacitorHttp) statt über die WebView:
+// die WebView sperrt Anfragen ins Heimnetz (Local Network Access), die App selbst darf es.
+(function(){const C=window.Capacitor;if(!C||!C.nativePromise)return;const wf=window.fetch.bind(window);
+ const lan=u=>/^http:\/\/(?!localhost[:/])/i.test(u);
+ window.fetch=function(res,opt){const url=typeof res==='string'?res:(res&&res.url)||String(res);if(!lan(url))return wf(res,opt);opt=opt||{};
+  return new Promise((ok,no)=>{const sig=opt.signal,ab=()=>no(new DOMException('Aborted','AbortError'));if(sig){if(sig.aborted)return ab();sig.addEventListener('abort',ab)}
+   const h={};if(opt.headers)new Headers(opt.headers).forEach((v,k)=>h[k]=v);
+   C.nativePromise('CapacitorHttp','request',{url,method:(opt.method||'GET').toUpperCase(),headers:h,data:opt.body||undefined,connectTimeout:4000,readTimeout:10000,responseType:'text'})
+    .then(r=>{let d=r.data;if(d!=null&&typeof d!=='string')d=JSON.stringify(d);const st=r.status>=200&&r.status<=599?r.status:502;
+     ok(new Response(st===204||st===304?null:d,{status:st,headers:r.headers||{}}))},e=>no(new TypeError('Android: '+(e&&e.message||e))))})};
+ window.DA_APK.native=true})();
 </script>
 </head>"""
 
