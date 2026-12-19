@@ -5777,7 +5777,7 @@ const DDuel=(()=>{
   else if(r==='double'){h={n:t,m:2};im={n:t,m:1}}else if(r==='triple'){h={n:t,m:3};im={n:t,m:1}}
   else if(r==='inner'){h={n:t,m:1,inn:true};im={n:t,m:1,inn:false}}else if(r==='outer'){h={n:t,m:1,inn:false};im={n:t,m:1,inn:true}}
   else{h={n:t,m:1};im={n:t,m:2}}
-  return [Object.assign({t:'Treffer',sub:pre(t)+(sub()?' '+sub():'')+' · +'+val(t),cls:'hitbtn'},h),Object.assign({t:'Inside Miss',sub:'daneben im Board',cls:'missin'},im),{t:'Outside Miss',sub:S.o.overEnd?'außen · Aufnahme vorbei':'außen',cls:'missout',n:0,m:1}]};
+  return [Object.assign({t:'Treffer',sub:pre(t)+(sub()?' '+sub():'')+' · +'+val(t),cls:'hitbtn'},h),...(S.o.overEnd?[Object.assign({t:'Inside Miss',sub:'daneben im Board',cls:'missin'},im),{t:'Outside Miss',sub:'außen · Aufnahme vorbei',cls:'missout',n:0,m:1}]:[Object.assign({t:'Daneben',sub:'kein Treffer',cls:'missout'},im)])]};   // Inside/Outside nur mit „Überwerfen“ (Mo 19.12.)
  const rings=t=>{const r=S.o.ring;if(t===25)return r==='all'?['sb','db']:r==='double'||r==='triple'?['db']:['sb'];return {all:['si','t','so','d'],double:['d'],triple:['t'],single:['si','so'],inner:['si'],outer:['so']}[r]};
  const ok=(t,nn,m,inn)=>{if(nn!==t)return false;const r=S.o.ring;if(r==='all')return true;if(t===25)return r==='double'||r==='triple'?m===2:m===1;
   return (r==='double'&&m===2)||(r==='triple'&&m===3)||(r==='single'&&m===1)||(r==='inner'&&m===1&&inn)||(r==='outer'&&m===1&&!inn)};
@@ -5815,16 +5815,16 @@ const DDuel=(()=>{
   const lead=solo?'':(()=>{const o=Math.max(...S.players.filter(q=>q!==p).map(q=>q.pts));const d=p.pts-o;return d>0?'+'+d+' vorn':d<0?d+' hinten':'gleich'})();
   const fi=Math.min(S.ti+1,S.o.seq.length),fN=S.o.seq.length;   // Kopf (Mo 19.12.): Feld x/y · Ziel · Danach, Punkte stehen bei den Spielern
   const head='<div class="tb-head" style="--pc:'+p.color+'"><div><small>Feld</small><b class="'+(fi>=fN&&!done?'lrl':'')+'">'+fi+'</b><em>von '+fN+'</em></div><div><small>Ziel</small><b class="cur">'+(done?'✓':pre(t))+'</b><em>'+(done?'alle Felder gespielt':'= '+val(t)+' Punkte'+(sub()?' · '+sub():''))+'</em></div><div><small>Danach</small><b class="nx">'+(nx2[0]||'–')+'</b><em>'+(nx2.length>1?'dann '+nx2.slice(1).join(' · '):nx2.length?'letztes Feld':'')+'</em></div></div>';
-  const hitT=d=>d.cls==='good'?{l:'✓',s:'Hit',cls:'good lmsk'}:{l:'✗',s:d.cls==='meh'?'außen':'Miss',cls:'bad lmsk'};
+  const hitT=d=>d.cls==='good'?{l:'✓',s:'Hit',cls:'good lmsk'}:{l:'✗',s:(d.cls==='meh'&&S.o.overEnd)?'außen':'Miss',cls:'bad lmsk'};
   const board=tgtBoard(st,S.visit.map(d=>d.pos?{...d.pos,ok:d.ok}:null),ad?'':'boc-main');
-  const item=d=>({val:d.cls==='good'?'✓':'✗',label:d.cls==='good'?'Hit':d.cls==='meh'?'außen':'Miss',note:d.cls==='good'?d.note:'',cls:d.cls});
+  const item=d=>({val:d.cls==='good'?'✓':'✗',label:d.cls==='good'?'Hit':(d.cls==='meh'&&S.o.overEnd)?'außen':'Miss',note:d.cls==='good'?d.note:'',cls:d.cls});
   if(ad){$('pStrip').innerHTML=solo?'':trCards(S,n(),{sub:q=>'<b>'+q.hits+'</b> Felder · '+(q.won.slice(-4).map(pre).join(' ')||'–'),big:q=>q.pts,stats:q=>[['Felder',q.hits],['Quote',pct(q.hits,q.darts)],['Darts',q.darts]],item});
    $('stage').innerHTML='';$('sideBoard').innerHTML=tbSide(p.color,head,board,solo?pvTiles(S.visit.map(item),true,S.hold,null):null)}
   else if(mobG()){mobMode(1);$('stage').innerHTML='<div class="ng mhead">'+head+'</div>'+mobRows(S.players.map((q,i)=>({color:q.color,active:i===S.cur,big:q.pts,name:q.name,darts:(i===S.cur?S.visit:q.last||[]).map(hitT),sum:q.hits+' Felder · '+pct(q.hits,q.darts),cells:mobLS(q)})))}
   else{mobMode(0);$('pStrip').classList.toggle('hidden',solo);$('pStrip').innerHTML=S.players.map((q,i)=>stripTile(q,i===S.cur,q.pts,q.hits+' Felder · '+pct(q.hits,q.darts))).join('');$('stage').innerHTML='<div class="ng">'+head+'<div class="tb-box">'+board+'</div></div>'}
   const rule=[S.o.multi?'Treffer → weiter aufs nächste Feld':'Treffer → der Nächste ist dran',S.o.overEnd?'außen = Aufnahme vorbei':'',S.o.fast?'Runde ohne Treffer → Feld verfällt':''].filter(Boolean).join(' · ');
   $('gMsg').innerHTML='';   // Ziel steht im Kopf (Mo 19.12.)
-  $('visit').innerHTML=visitHTML(S.visit.map(d=>({label:d.cls==='good'?'✓ Hit':d.cls==='meh'?'✗ außen':'✗ Miss',sub:d.cls==='good'?d.note:'',cls:d.cls})),S.hold)};
+  $('visit').innerHTML=visitHTML(S.visit.map(d=>({label:d.cls==='good'?'✓ Hit':(d.cls==='meh'&&S.o.overEnd)?'✗ außen':'✗ Miss',sub:d.cls==='good'?d.note:'',cls:d.cls})),S.hold)};
  return self})();
 
 /* ================= DARTS-BALL =================
