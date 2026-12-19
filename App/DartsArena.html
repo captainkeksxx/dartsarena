@@ -6438,11 +6438,9 @@ function applyHandy(){document.body.classList.toggle('mob',handyOn()&&innerWidth
 $('handySw').querySelectorAll('button').forEach(b=>b.onclick=()=>{handyPref=b.dataset.v==='1';store.set('handy',handyPref);applyHandy()});
 // Handy: Vollbild beim ersten Antippen (Browser erlauben Vollbild nur nach einer Berührung; iPhone: über „Zum Home-Bildschirm“)
 // Kein erzwungenes Vollbild in der installierten App und wenn die Seite aus der Handy-App geöffnet wurde (?app=1)
-var appStart=false;try{const q=location.search;if(/[?&](app|pcapp)=1\b/.test(q)){appStart=true;sessionStorage.setItem(/[?&]pcapp=1\b/.test(q)?'darts.pcApp':'darts.fromApp','1');history.replaceState(history.state,'',location.pathname+location.hash)}}catch(e){}
-// Installierte PC-App „DartsArena PC“ (?pcapp=1): Vollbild beim ersten Tippen erwünscht (auch ohne Handy-Modus)
-const pcApp=()=>{try{return sessionStorage.getItem('darts.pcApp')==='1'}catch(e){return false}};
-const noFull=()=>!pcApp()&&(matchMedia('(display-mode: standalone)').matches||(()=>{try{return sessionStorage.getItem('darts.fromApp')==='1'}catch(e){return false}})());
-function goFull(){const d=document,el=d.documentElement;if((!handyOn()&&!pcApp())||noFull()||d.fullscreenElement||d.webkitFullscreenElement)return;
+var appStart=false;try{if(/[?&]app=1\b/.test(location.search)){appStart=true;sessionStorage.setItem('darts.fromApp','1');history.replaceState(history.state,'',location.pathname+location.hash)}}catch(e){}
+const noFull=()=>matchMedia('(display-mode: standalone)').matches||(()=>{try{return sessionStorage.getItem('darts.fromApp')==='1'}catch(e){return false}})();
+function goFull(){const d=document,el=d.documentElement;if(!handyOn()||noFull()||d.fullscreenElement||d.webkitFullscreenElement)return;
  const f=el.requestFullscreen||el.webkitRequestFullscreen;if(f)try{const r=f.call(el,{navigationUI:'hide'});if(r&&r.catch)r.catch(()=>{})}catch(e){}}
 document.addEventListener('pointerup',goFull,{passive:true});
 window.addEventListener('resize',applyHandy);
