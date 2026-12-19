@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Autodarts-Diagnose</title>
+<style>
+body{margin:0;font:14px/1.4 system-ui,sans-serif;background:#06090f;color:#dfe8f1;padding:12px}
+h1{font-size:18px;margin:0 0 8px}h2{font-size:15px;margin:14px 0 6px}
+.k{display:inline-block;padding:3px 8px;border-radius:6px;margin:2px 4px 2px 0;background:#1b2633}
+.ok{background:#14532d}.bad{background:#7f1d1d}.mid{background:#713f12}
+pre{background:#0c131d;border:1px solid #233142;border-radius:8px;padding:8px;white-space:pre-wrap;word-break:break-all;max-height:38vh;overflow:auto;font-size:12px;margin:0}
+small{color:#8aa0b5}
+</style></head><body>
+<h1>🎯 Autodarts-Diagnose</h1>
+<small>Einen Dart werfen und diese Seite als Screenshot schicken. Die Seite holt alles über den DartsArena-Server (Port 8780) vom Board Manager (localhost:3180).</small>
+<h2>Status</h2><div id="st"></div>
+<h2>HTTP /api/state <small id="age"></small></h2><pre id="state">…</pre>
+<h2>WebSocket /api/events <small id="wsc"></small></h2><pre id="ev">(noch keine Nachricht)</pre>
+<script>
+const $=id=>document.getElementById(id);let n=0,ev=[],wsState='verbinde …',httpState='…',lastOk=0,thr='–';
+function badges(){
+ const c=(t,cl)=>'<span class="k '+cl+'">'+t+'</span>';
+ $('st').innerHTML=c('HTTP: '+httpState,httpState==='ok'?'ok':'bad')+c('WebSocket: '+wsState,wsState==='offen'?'ok':(wsState==='verbinde …'?'mid':'bad'))+c('Würfe in /api/state: '+thr,thr==='–'?'mid':'ok')+c('WS-Nachrichten: '+n,n?'ok':'mid');
+}
+async function poll(){
+ try{const r=await fetch('/api/state',{cache:'no-store'});const t=await r.text();httpState=r.ok?'ok':'Fehler '+r.status;
+  let shown=t;try{const j=JSON.parse(t);shown=JSON.stringify(j,null,1);const f=o=>{if(!o||typeof o!=='object')return null;if(Array.isArray(o.throws))return o.throws;for(const k in o){const x=f(o[k]);if(x)return x}return null};const a=f(j);thr=a?String(a.length):'keine Liste'}catch(e){}
+  $('state').textContent=shown.slice(0,4000);lastOk=Date.now()}
+ catch(e){httpState='nicht erreichbar'}
+ $('age').textContent=lastOk?'('+new Date(lastOk).toLocaleTimeString()+')':'';badges();setTimeout(poll,1000)}
+function ws(){
+ let s;try{s=new WebSocket(location.origin.replace(/^http/,'ws')+'/api/events')}catch(e){wsState='Fehler';badges();return setTimeout(ws,3000)}
+ s.onopen=()=>{wsState='offen';badges()};
+ s.onmessage=m=>{n++;const d=typeof m.data==='string'?m.data:'[binär]';ev.unshift(new Date().toLocaleTimeString()+'  '+d.slice(0,600));ev=ev.slice(0,15);$('ev').textContent=ev.join('\n\n');$('wsc').textContent='('+n+' Nachrichten)';badges()};
+ s.onclose=e=>{wsState='zu (Code '+e.code+')';badges();setTimeout(ws,3000)};
+ s.onerror=()=>{};
+}
+badges();poll();ws();
+</script></body></html>
