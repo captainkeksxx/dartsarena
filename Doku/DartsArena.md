@@ -365,6 +365,7 @@ Ausführliche technische Einträge: `CLAUDE (2).md`.
 | 19.12.2026 | **Fix: Autodarts im Handy-Layout** – mit „📱 Handy: Ja“ + Autodarts (`body.adm`) wurde die Autodarts-Verbindung beim Spielstart nie gestartet (`startShell` prüfte das Layout `ad` statt `inputMode`). Darum kamen ohne PC-Browser keine Würfe an; mit PC-Browser hörte der PC zu und spiegelte. | Commit |
 | 19.12.2026 | Alle `.sh` im Repo ausführbar (Git-Modus 755), damit sie nach dem GitHub-Download/Auto-Update per Doppelklick starten. | Commit |
 | 19.12.2026 | **Autodarts am Handy (Handy: Ja): Würfe korrigieren** – in allen Spielen mit Handy-Zeilen (`.mr.act .mr-d`) bekommen die geworfenen Darts `data-slot` (Hülle um `renderShell`, ✎-Symbol) → Antippen öffnet das Korrektur-Fenster wie im großen Autodarts-Layout. Spiele mit Spielerleiste (`.pdv`) hatten das schon. | Commit |
+| 19.12.2026 | **Menü am Handy bei „Handy: Nein“** (Mo): gleiche Reihenfolge wie bei „Handy: Ja“ – Spieler → Reihenfolge → Effekte → Spiel (Kacheln) → Spiel-Optionen → Sets & Legs → Start. Nur CSS (≤ 900 px, `body:not(.mob)`: `.setup-grid` als Flex-Spalte, Spalten `display:contents`, `order`). Rechner ≥ 901 px und „Handy: Ja“ unverändert. | Commit |
 
 ---
 

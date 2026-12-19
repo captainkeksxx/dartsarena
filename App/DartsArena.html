@@ -1751,6 +1751,18 @@ body.man.mrows .msolo{flex:1 1 auto;min-height:0;display:flex;flex-direction:col
 .msolo .ms-d.sug{border-style:dashed;opacity:.6}.msolo .ms-d.sug b{font-style:italic;color:rgba(200,214,228,.7)}
 body.adm .mr.act .mr-d[data-slot]{cursor:pointer;position:relative}
 body.adm .mr.act .mr-d[data-slot]::after{content:"✎";position:absolute;top:2px;right:4px;font-size:.62rem;opacity:.6;font-family:system-ui}
+/* Handy mit „📱 Handy: Nein“ (≤ 900 px, ohne body.mob): Reihenfolge wie bei „Handy: Ja“ –
+   Spieler → Reihenfolge → Effekte → Spiel (Kacheln) → Spiel-Optionen → Sets & Legs → Start */
+@media(max-width:900px){
+ body:not(.mob) #scrSetup .setup-grid{display:flex;flex-direction:column;align-items:stretch}
+ body:not(.mob) #scrSetup .col-pl,body:not(.mob) #scrSetup .col-gm,body:not(.mob) #scrSetup .col-opt{display:contents}
+ body:not(.mob) #scrSetup .col-pl>*{order:1}
+ body:not(.mob) #scrSetup #fxBox{order:2}
+ body:not(.mob) #scrSetup .col-gm>h2,body:not(.mob) #scrSetup #modes{order:3}
+ body:not(.mob) #scrSetup .col-opt>*{order:4}
+ body:not(.mob) #scrSetup #matchBox{order:5;margin-top:14px}
+ body:not(.mob) #scrSetup .col-opt>.startbar{order:6}
+}
 </style>
 </head>
 <body>
