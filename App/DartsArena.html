@@ -1749,6 +1749,8 @@ body.man.mrows .msolo{flex:1 1 auto;min-height:0;display:flex;flex-direction:col
 .msolo .ms-d.good{border-color:rgba(76,227,138,.55);background:rgba(76,227,138,.10)}.msolo .ms-d.good b{color:#4ce38a}
 .msolo .ms-d.bad b{color:#ff8a96}.msolo .ms-d.meh b{color:#cfd8e2}.msolo .ms-d.meh{opacity:.75}
 .msolo .ms-d.sug{border-style:dashed;opacity:.6}.msolo .ms-d.sug b{font-style:italic;color:rgba(200,214,228,.7)}
+body.adm .mr.act .mr-d[data-slot]{cursor:pointer;position:relative}
+body.adm .mr.act .mr-d[data-slot]::after{content:"✎";position:absolute;top:2px;right:4px;font-size:.62rem;opacity:.6;font-family:system-ui}
 </style>
 </head>
 <body>
@@ -6649,6 +6651,13 @@ GFX.help();
  check();setInterval(check,30000);})();
 </script>
 <script>
+// Autodarts am Handy („📱 Handy: Ja“, body.adm): geworfene Darts in der Zeile des Werfers antippen → Korrektur-Fenster wie im großen Autodarts-Layout
+(function(){const base=renderShell;
+ renderShell=function(){const r=base.apply(this,arguments);
+  try{const g=Shell.game;if(g&&document.body.classList.contains('adm')){const n=g.visitLen();
+   document.querySelectorAll('#scrGame .mr.act .mr-d').forEach(el=>{const m=/\bd([1-9])\b/.exec(el.className);if(!m)return;const i=+m[1]-1;
+    if(i<n&&!el.classList.contains('sug'))el.dataset.slot=i;else delete el.dataset.slot})}}catch(e){console.error(e)}
+  return r}})();
 // Fehlersuche: Adresse mit #debug öffnen → kleiner Kasten unten links mit dem Autodarts-/Spiegel-Zustand dieses Geräts
 if(/debug/.test(location.hash)){const box=document.createElement('pre');box.style.cssText='position:fixed;left:4px;bottom:4px;z-index:99999;margin:0;padding:6px 8px;background:rgba(0,0,0,.85);color:#7CFC9A;font:11px/1.35 monospace;border-radius:6px;pointer-events:none;max-width:96vw;white-space:pre-wrap';document.body.appendChild(box);
  setInterval(()=>{let L='?';try{L=Sync.isLeader()}catch(e){}
