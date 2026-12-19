@@ -48,7 +48,16 @@ BACK = """<script>
 </body>"""
 
 PCLINK = """<style>
-.pcbox{background:var(--glass);border:1px solid var(--line2);border-radius:18px;padding:14px 16px;margin:0 0 18px}
+#inputSw{align-items:start}
+#inputSw .pcbox b{font:inherit;font-weight:800;letter-spacing:0;display:inline;color:var(--text)}
+.adgrp{display:flex;flex-direction:column;min-width:0}
+.adgrp>button{width:100%}
+.adgrp.open>button{border-bottom-left-radius:0;border-bottom-right-radius:0;border-bottom-color:transparent}
+.pcbox{background:var(--glass);border:1px solid var(--line2);border-top:0;border-radius:0 0 24px 24px;padding:4px 16px 16px;margin:0}
+.adgrp .pcchg{align-self:center;margin:8px 0 0;font-size:.85rem}
+#inputSw .pcbox button,#inputSw .adgrp .pcchg{display:inline-flex;justify-content:center;align-items:center;gap:6px;text-align:center;border-radius:14px;padding:13px 14px;font-weight:800;border:0;background:var(--grad);color:#05211b}
+#inputSw .pcbox button.secondary{background:var(--glass2);color:var(--text);border:1px solid var(--line2)}
+#inputSw .adgrp .pcchg{background:none;color:var(--muted);padding:6px 8px;font-weight:700}
 .pcbox h3{margin:0 0 4px;font-size:1rem}
 .pcbox .row{display:flex;gap:8px;align-items:center;margin-top:8px}
 .pcbox input{min-width:0}
@@ -71,24 +80,25 @@ PCLINK = """<style>
   '<div class="row"><input class="pc-host" id="pcHost" placeholder="192.168.178.20" inputmode="url" autocapitalize="off" spellcheck="false" autocomplete="off"><span>:</span><input class="pc-port" id="pcPort" placeholder="8780" inputmode="numeric"></div>'+
   '<div class="row"><button class="secondary" id="pcCancel" style="flex:1">Abbrechen</button><button id="pcGo" style="flex:2">Speichern &amp; verbinden</button></div>'+
   '<div class="help">Am PC muss DartsArena laufen (Darts-Starten-Sync.bat bzw. Autostart). Handy/Tablet im selben WLAN.</div>';
- sw.after(box);
- const ad=document.createElement('button');ad.type='button';ad.className='ghost';ad.textContent='🖥️ PC-Adresse ändern';ad.style.cssText='margin:-6px 0 14px;font-size:.85rem';ad.onclick=edit;
- box.after(ad);
+ sw.insertBefore(bM,bA);
+ const grp=document.createElement('div');grp.className='adgrp';sw.insertBefore(grp,bA);grp.appendChild(bA);grp.appendChild(box);
+ const ad=document.createElement('button');ad.type='button';ad.className='ghost pcchg';ad.textContent='🖥️ PC-Adresse ändern';ad.onclick=edit;
+ grp.appendChild(ad);
  function label(){const a=get();bA.classList.toggle('pcset',!!a);
   bA.querySelector('b').textContent='Autodarts';
   bA.querySelector('small').innerHTML=a?'Über deinen PC <b>'+a.host+(a.port&&a.port!=8780?':'+a.port:'')+'</b>':'Über deinen PC im WLAN – Adresse einmal eintragen';
   ad.style.display=a&&box.classList.contains('hidden')?'':'none'}
- function edit(){const a=get()||{};document.getElementById('pcHost').value=a.host||'';document.getElementById('pcPort').value=a.port&&a.port!=8780?a.port:'';box.classList.remove('hidden');label();document.getElementById('pcHost').focus()}
+ function edit(){const a=get()||{};document.getElementById('pcHost').value=a.host||'';document.getElementById('pcPort').value=a.port&&a.port!=8780?a.port:'';box.classList.remove('hidden');grp.classList.add('open');label();document.getElementById('pcHost').focus()}
  bA.onclick=()=>{const a=get();if(a)location.href=url(a);else edit()};
  let lp=null;bA.addEventListener('pointerdown',()=>{lp=setTimeout(()=>{lp='x';edit()},650)});
  ['pointerup','pointerleave','pointercancel'].forEach(t=>bA.addEventListener(t,()=>{if(lp&&lp!=='x')clearTimeout(lp)}));
  bA.addEventListener('click',e=>{if(lp==='x'){lp=null;e.stopImmediatePropagation();e.preventDefault()}},true);
- document.getElementById('pcCancel').onclick=()=>{box.classList.add('hidden');label()};
+ document.getElementById('pcCancel').onclick=()=>{box.classList.add('hidden');grp.classList.remove('open');label()};
  document.getElementById('pcGo').onclick=()=>{
   let h=document.getElementById('pcHost').value.trim().replace(/^[a-z]+:\\/\\//i,'').replace(/\\/.*$/,''),pt=document.getElementById('pcPort').value.trim();
   const m=h.match(/^(.*):(\\d+)$/);if(m){h=m[1];pt=pt||m[2]}
   if(!h){document.getElementById('pcHost').focus();return}
-  const a={host:h,port:+pt||8780};localStorage.setItem(K,JSON.stringify(a));label();box.classList.add('hidden');location.href=url(a)};
+  const a={host:h,port:+pt||8780};localStorage.setItem(K,JSON.stringify(a));box.classList.add('hidden');grp.classList.remove('open');label();location.href=url(a)};
  label();
 })();
 </script>
