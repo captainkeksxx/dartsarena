@@ -357,6 +357,7 @@ Ausführliche technische Einträge: `CLAUDE (2).md`.
 | 19.12.2026 | **PC-Seite als eigene App „DartsArena PC“**: `darts_server.py` liefert `/pc.webmanifest` (Start `/?app=1`), `/pc-sw.js` (ohne Cache) und `/pc-icon-*.png` (aus `../pwa/`); die HTML hängt das Manifest an, wenn sie vom Server kommt. Handy: in Chrome unter `chrome://flags` „Insecure origins treated as secure“ die PC-Adresse eintragen, dann „App installieren“. | Commit |
 | 19.12.2026 | **DartsArena PC wie die Handy-App** (Mo): Vollbild wieder raus, Manifest `display: standalone`, Start `/?app=1` – Statusleiste und Android-Tasten bleiben sichtbar, Zurücktaste = Seite zurück, kein erzwungenes Vollbild. | Commit |
 | 19.12.2026 | **„DartsArena PC“ und `intent://` wieder entfernt** (Mo): kein Vorteil, weil die Handy-App immer in den Browser weiterleitet. Die PC-Seite öffnet wieder im Chrome-Fenster über der App (Custom Tab), weiterhin direkt im Spielmenü (`?app=1`). | Commit |
+| 19.12.2026 | **Spiegelung: Autodarts-Gerät** – ein Browser am PC (localhost) gilt nur noch als „hört auf Autodarts“, solange sein Tab sichtbar ist. Ein vergessener/verdeckter Tab am PC blockiert sonst die Würfe auf Handy/Tablet. | Commit |
 
 ---
 

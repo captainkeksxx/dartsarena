@@ -6399,7 +6399,7 @@ const gameName=g=>Object.keys(GAMES).find(k=>GAMES[k]===g)||null;
  async function loop(){
   while(Sync.on){
    try{const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),35000);
-    const r=await fetch('/sync?since='+seq+'&id='+id+'&local='+(local?1:0),{cache:'no-store',signal:ctl.signal});clearTimeout(tm);
+    const r=await fetch('/sync?since='+seq+'&id='+id+'&local='+(local&&document.visibilityState==='visible'?1:0),{cache:'no-store',signal:ctl.signal});clearTimeout(tm);
     if(r.status===404){Sync.on=false;ok=false;mirrorInfo('Spiegelung braucht darts_server.py (neue Version).');break}
     const j=await r.json();ok=true;
     if(j.seq<seq)seq=0;                       // Server neu gestartet
