@@ -1191,6 +1191,13 @@ body.man .nexthint span{white-space:normal;display:-webkit-box;-webkit-line-clam
 .cpad .bk{border-bottom:3px solid var(--bc,rgba(255,255,255,.2))}
 .cpad .bk span{font-size:1.5rem}
 .cpad .bk.bpos{background:rgba(255,210,61,.14);border-color:rgba(255,210,61,.45)}
+.cpad .bk.dim{opacity:.3;filter:grayscale(.7)}
+.cpad .bk.hot{background:color-mix(in srgb,var(--bc) 72%,#000)!important;color:#fff!important;border:2px solid #ff5c6c!important;box-shadow:0 0 14px color-mix(in srgb,var(--bc) 55%,transparent)}
+.cpad .bk.hot small{color:rgba(255,255,255,.85)}
+.cpad .bk.bsv.hot{background:var(--blue)!important;color:#03203a!important;border-color:transparent!important}
+.cpad .bk.bsv.hot small{color:#03203a}
+.cpad .bk.bpos.hot{background:linear-gradient(160deg,#ffd23d,#f0a52a)!important;color:#1b1400!important;border-color:transparent!important;box-shadow:0 0 16px rgba(255,210,61,.5)}
+.cpad .bk.bpos.hot small{color:#1b1400}
 .mr.brow .mr-sum{justify-content:flex-start;padding:0 6px}
 .mr .bst{font-weight:800;font-size:.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;display:block}
 .mr .mr-big.bgl .bgoal{color:var(--pc)}
@@ -5860,9 +5867,12 @@ const DartsBall=(()=>{
   const add=(r,t,sub,col,cls)=>{const k=keyOf(r,t),id=k.t+'|'+k.m;if(seen.has(id))return;seen.add(id);B.push({...k,sub,cls:'num bk'+(cls?' '+cls:''),col})};
   // dynamisch je Werfer (Mo 19.12.): fremde Tore im Tor-Ring, das eigene Tor im Parade-Ring → Spieler + 1 Tasten (+ Miss). Während „Halten“ schon für den Nächsten.
   const me=S.hold?(S.cur+1)%n():S.cur,ord=S.players.map((q,j)=>j).sort((a,b)=>S.goal[a]-S.goal[b]);
-  ord.forEach(j=>j===me?add(S.o.parry?S.o.svRing:S.o.ring,S.goal[j],(S.o.parry?'🧤 ':'')+'eig. Tor',S.players[j].color,S.o.parry?'bsv':'')
-   :add(S.o.ring,S.goal[j],'Tor '+esc(ini(S.players[j].name)),S.players[j].color));
-  add(S.o.posRing,S.posF,'⚽ Ball',null,'bpos');
+  // wie Killer (Mo 19.12.): was jetzt etwas bewirkt, leuchtet, der Rest ist ausgegraut. Parade offen → eigenes Tor, am Ball → Gegnertore, sonst → Ball-Feld.
+  // Beim „Halten“ für den Nächsten geschätzt: Schüsse auf ihn → Parade; Tor in dieser Aufnahme → Anstoß an den, der es kassiert hat.
+  const ball=S.hold&&S.vg?(S.o.kick&&S.vgDef>=0?S.vgDef:-1):S.ball,mode=pendOf(me).length?'sv':ball===me?'shot':'pos';
+  ord.forEach(j=>j===me?add(S.o.parry?S.o.svRing:S.o.ring,S.goal[j],(S.o.parry?'🧤 ':'')+'eig. Tor',S.players[j].color,(S.o.parry?'bsv ':'')+(mode==='sv'?'hot':'dim'))
+   :add(S.o.ring,S.goal[j],'Tor '+esc(ini(S.players[j].name)),S.players[j].color,mode==='shot'?'hot':'dim'));
+  add(S.o.posRing,S.posF,'⚽ Ball',null,'bpos '+(mode==='pos'?'hot':'dim'));
   B.push({t:'Miss',sub:'0',n:0,m:1,cls:'zero'});
   return B};
  const score=()=>S.players.map(q=>q.goals).join(' : ');
