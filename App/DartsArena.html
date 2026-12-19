@@ -1202,6 +1202,15 @@ body.man .nexthint span{white-space:normal;display:-webkit-box;-webkit-line-clam
 .tb-head b.bsc .bcol{font-style:normal;color:#fff;margin:0 .08em}
 .mr.brow .mr-sum{justify-content:flex-start;padding:0 6px}
 .mr .bst{font-weight:800;font-size:.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;display:block}
+.mr .mr-big.lmsb{white-space:nowrap}
+.mr .mr-big .lmsd{font-size:.42em;margin-left:4px;vertical-align:.9em;font-weight:700}
+.lmsd.up{color:#4ce38a}.lmsd.dn{color:#ff8a96}.lmsd.eq{color:#9aa7b6}
+.mr .mr-d.lmsk{font-size:1.35rem;line-height:1}
+.mr .mr-d.lmsk small{display:block;font-size:.6em;letter-spacing:.04em;text-transform:uppercase}
+.mr .mr-d.lmsk.bad{opacity:.6}
+body.man.mrows .mrows-list.fill>.mr .mr-d.lmsk{font-size:clamp(.9rem,min(24cqh,9cqw),2.1rem)}
+body.man.mrows .mrows-list.fill>.mr .mr-d.lmsk small{font-size:clamp(.4rem,min(7.5cqh,3.2cqw),.85rem);color:inherit}
+.tb-head.lmsh b.lrl{color:#ff8a96}
 .mr .mr-big.bgl .bgoal{color:var(--pc)}
 .mr .mr-big.bgl3 .bgoal{font-size:.62em}
 .mr .mr-big.bgl4 .bgoal{font-size:.46em;white-space:normal;line-height:1.05}
@@ -6018,7 +6027,7 @@ const LMS=(()=>{
  self.throwDart=(nn,m,inn,meta)=>{const p=S.players[S.cur];if(S.visit.length>=3)return false;if(!S.visit.length)p.visits++;p.darts++;
   const h=ok(S.tgt,nn,m,inn);if(h)p.hits++;
   S.visit.push({label:lbl(nn,m)+(m===1&&nn>0&&nn<25&&self.padInner()&&inn?'ᵢ':''),ok:h,pos:dartPos(nn,m,inn,meta),note:h?'✓':'✗',cls:h?'good':'bad'});
-  if(S.visit.length>=3){S.hold=true;const hc=S.visit.filter(d=>d.ok).length,dl=hc-S.o.th;p.lives+=dl;p.best=Math.max(p.best,hc);
+  if(S.visit.length>=3){S.hold=true;const hc=S.visit.filter(d=>d.ok).length,dl=hc-S.o.th;p.lives+=dl;p.ld=dl;p.best=Math.max(p.best,hc);
    S.visit[2].note=(dl>0?'+'+dl+' ♥':dl<0?dl+' ♥':'± 0');S.visit[2].dl=dl;
    if(dl)toast(esc(p.name)+': '+(dl>0?'+'+dl:dl)+' ♥',dl>0?'good':'bad');
    if(lastInRound())endRound()}
@@ -6040,15 +6049,19 @@ const LMS=(()=>{
  self.render=()=>{const p=S.players[S.cur],ad=isAD(),solo=n()===1,t=S.tgt;
   $('gTitle').textContent='Last Man Standing';$('gSub').textContent='Runde '+S.round+(S.o.rounds?' / '+S.o.rounds:'')+' · Schwelle '+S.o.th+(solo?'':' · noch '+alive().length+' im Spiel');
   const rule=[0,1,2,3].map(h=>{const d=h-S.o.th;return h+'× '+(d>0?'+'+d:d<0?d:'±0')}).join(' · ');
-  const head='<div class="tb-head" style="--pc:'+p.color+'"><div><small>Ziel</small><b class="cur">'+pre(t)+'</b><em>'+sub(t)+'</em></div><div><small>Schwelle</small><b class="nx">'+S.o.th+'</b></div><div><small>Leben</small><b>'+Math.max(0,p.lives)+'</b><em>'+hearts(p)+'</em></div></div>';
+  const lastR=S.o.rounds&&S.round>=S.o.rounds;   // Kopf (Mo 19.12.): Runde links · Ziel Mitte · Schwelle rechts, Leben stehen bei den Spielern
+   const head='<div class="tb-head lmsh" style="--pc:'+p.color+'"><div><small>Runde</small><b class="'+(lastR?'lrl':'')+'">'+S.round+'</b><em>'+(S.o.rounds?'von '+S.o.rounds:'bis einer übrig')+'</em></div><div><small>Ziel</small><b class="cur">'+pre(t)+'</b><em>'+sub(t)+'</em></div><div><small>Schwelle</small><b class="nx">'+S.o.th+'</b><em>Treffer pro Aufnahme</em></div></div>';
+   const dlOf=(q,i)=>i===S.cur&&S.visit.length&&!S.hold?null:(i===S.cur&&S.hold?S.visit[2].dl:q.ld);   // +/− der letzten fertigen Aufnahme
+   const dlH=v=>v==null?'':'<span class="lmsd '+(v>0?'up':v<0?'dn':'eq')+'">'+(v>0?'+'+v:v<0?'−'+(-v):'±0')+'</span>';
+   const hitT=d=>d.ok?{l:'✓',s:'Hit',cls:'good lmsk'}:{l:'✗',s:'Miss',cls:'bad lmsk'};
   const board=tgtBoard(st,S.visit.map(d=>d.pos?{...d.pos,ok:d.ok}:null),ad?'':'boc-main');
-  const item=d=>({val:d.label,label:d.note,cls:d.cls});
+  const item=d=>({val:d.ok?'✓':'✗',label:d.ok?'Hit':'Miss',note:d.dl!=null?d.note:'',cls:d.cls});
   if(ad){$('pStrip').innerHTML=solo?'':trCards(S,n(),{sub:q=>q.out?'raus in Runde '+q.outRound:hearts(q),big:q=>Math.max(0,q.lives),stats:q=>[['Treffer',q.hits],['Quote',pct(q.hits,q.darts)],['Beste',q.best+'/3']],item});
    $('stage').innerHTML='';$('sideBoard').innerHTML=tbSide(p.color,head,board,solo?pvTiles(S.visit.map(item),true,S.hold,null):null)}
-  else if(mobG()){mobMode(1);$('stage').innerHTML='<div class="ng mhead">'+head+'</div>'+mobRows(S.players.map((q,i)=>({color:q.color,active:i===S.cur,big:Math.max(0,q.lives)+' ♥',dn:q.darts,name:q.name,darts:(i===S.cur?S.visit:q.last||[]).map(d=>({l:d.label,cls:d.cls})),sum:q.out?'raus':'Treffer '+q.hits,cells:mobLS(q),avg:q.darts+' Darts',out:q.out})))}
+  else if(mobG()){mobMode(1);$('stage').innerHTML='<div class="ng mhead">'+head+'</div>'+mobRows(S.players.map((q,i)=>({color:q.color,active:i===S.cur,big:Math.max(0,q.lives)+' ♥'+dlH(dlOf(q,i)),bigCls:'lmsb',name:q.name,darts:(i===S.cur?S.visit:q.last||[]).map(hitT),sum:q.out?'raus':'Treffer '+q.hits,cells:mobLS(q),out:q.out})))}
   else{mobMode(0);$('pStrip').classList.toggle('hidden',solo);$('pStrip').innerHTML=S.players.map((q,i)=>stripTile(q,i===S.cur,Math.max(0,q.lives)+' ♥',q.out?'raus':'Treffer '+q.hits,q.out?' out':'')).join('');$('stage').innerHTML='<div class="ng">'+head+'<div class="tb-box">'+board+'</div></div>'}
-  $('gMsg').innerHTML='<b style="color:'+p.color+'">'+esc(p.name)+(solo?'':' ist dran')+' · '+Math.max(0,p.lives)+' ♥</b><span>Ziel '+pre(t)+' ('+sub(t)+')</span>';
-  $('visit').innerHTML=visitHTML(S.visit.map(d=>({label:d.label,sub:d.note,cls:d.cls})),S.hold)};
+  $('gMsg').innerHTML='';   // Ziel steht im Kopf, Leben bei den Spielern (Mo 19.12.)
+  $('visit').innerHTML=visitHTML(S.visit.map(d=>({label:d.ok?'✓ Hit':'✗ Miss',sub:d.dl!=null?d.note:'',cls:d.cls})),S.hold)};
  return self})();
 
 /* ================= ZONEN =================
