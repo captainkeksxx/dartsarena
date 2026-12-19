@@ -1198,6 +1198,8 @@ body.man .nexthint span{white-space:normal;display:-webkit-box;-webkit-line-clam
 .cpad .bk.bsv.hot small{color:#03203a}
 .cpad .bk.bpos.hot{background:linear-gradient(160deg,#ffd23d,#f0a52a)!important;color:#1b1400!important;border-color:transparent!important;box-shadow:0 0 16px rgba(255,210,61,.5)}
 .cpad .bk.bpos.hot small{color:#1b1400}
+.tb-head b.bsc span{font-size:1em}
+.tb-head b.bsc .bcol{font-style:normal;color:#fff;margin:0 .08em}
 .mr.brow .mr-sum{justify-content:flex-start;padding:0 6px}
 .mr .bst{font-weight:800;font-size:.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;display:block}
 .mr .mr-big.bgl .bgoal{color:var(--pc)}
@@ -5949,10 +5951,11 @@ const DartsBall=(()=>{
   $('gSub').textContent=(S.o.end==='goals'?S.o.goals+' Tore zum Sieg':'Aufnahme '+Math.min(Math.floor(S.vis/N)+1,S.o.visits)+' / '+S.o.visits+(S.half?' · 2. Halbzeit':''))+' · Tor '+RN[S.o.ring]+' · Ball über '+pl();
   const mb=!ad&&mobG();
   const ld=S.players.reduce((a,q)=>q.goals>a.goals?q:a,S.players[0]),tie=S.players.filter(q=>q.goals===ld.goals).length>1;
-  const sc=N===2?'<b class="cur" style="white-space:nowrap">'+S.players.map(q=>'<span style="color:'+q.color+'">'+q.goals+'</span>').join(' : ')+'</b>'
-   :'<b class="cur" style="white-space:nowrap'+(tie?'':';color:'+ld.color)+'">'+ld.goals+'</b>';   // ab 3 Spielern: höchste Torzahl (wer führt, steht darunter)
-  const head='<div class="tb-head" style="--pc:'+p.color+'"><div><small>Spielstand</small>'+sc+'<em>'+(S.o.end==='goals'?'bis '+S.o.goals:S.half?'2. Halbzeit':'1. Halbzeit')+(N>2?' · '+(tie?'gleich':esc(ini(ld.name))+' führt'):'')+'</em></div>'+
+  const sc=N===2?'<b class="cur bsc" style="white-space:nowrap">'+S.players.map(q=>'<span style="color:'+q.color+'">'+q.goals+'</span>').join('<i class="bcol">:</i>')+'</b>'
+   :'<b class="cur bsc" style="white-space:nowrap'+(tie?'':';color:'+ld.color)+'">'+ld.goals+'</b>';   // ab 3 Spielern: höchste Torzahl (wer führt, steht darunter)
+  const head='<div class="tb-head" style="--pc:'+p.color+'">'+   // Ziel links, Spielstand in der Mitte (Mo 19.12.)
    '<div><small>Ziel</small><b class="cur">'+(t.k==='pos'?pl():t.k==='goal'&&t.n==null?'⚽ Tor':pre(t.r,t.n))+'</b><em>'+(t.k==='goal'?(t.n==null?others(S.cur).map(gl).join(' · '):'Tor!'):t.k==='parry'?'Parade '+t.sv+'/'+S.o.parryN:'Ball holen')+'</em></div>'+
+   '<div><small>Spielstand</small>'+sc+'<em>'+(S.o.end==='goals'?'bis '+S.o.goals:S.half?'2. Halbzeit':'1. Halbzeit')+(N>2?' · '+(tie?'gleich':esc(ini(ld.name))+' führt'):'')+'</em></div>'+
    (S.ball<0?'<div><small>Ballbesitz</small><b>–</b><em>Ball frei</em></div>':'<div class="ball-own" style="--bc:'+S.players[S.ball].color+'"><small>⚽ Ballbesitz</small><b class="cur" style="color:'+S.players[S.ball].color+'">'+esc(S.players[S.ball].name.length>(mb?0:7)?ini(S.players[S.ball].name):S.players[S.ball].name)+'</b><em>⚽ am Ball</em></div>')+'</div>';
   const board=mb?'':tgtBoard(st,S.visit.map(d=>d.pos?{...d.pos,ok:d.ok}:null),ad?'':'boc-main');
   const item=d=>({val:d.label,label:d.note,cls:d.cls});
