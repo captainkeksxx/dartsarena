@@ -190,6 +190,17 @@ APKUPD = r"""<style>
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')check()});
  setTimeout(check,1500);setInterval(check,10*60000);
 })();
+// Android-App: Zurücktaste auf der Startseite (ohne offenes Fenster) beendet die App, sonst wie gehabt eine Seite zurück
+(function(){
+ const C=window.Capacitor;if(!C||!C.addListener||!C.nativeCallback)return;
+ const vis=id=>{const e=document.getElementById(id);return e&&!e.classList.contains('hidden')};
+ const root=()=>!['scrGame','scrFinished','scrSetup'].some(vis)&&!document.querySelector('.dialog:not(.hidden),.qrscan')&&!vis('sheet');
+ C.addListener('App','backButton',d=>{
+  const q=document.querySelector('.qrscan');if(q){const b=q.querySelector('button');if(b)b.click();return}
+  if(root()){C.nativeCallback('App','exitApp',{});return}
+  if(d&&d.canGoBack)history.back();else dispatchEvent(new PopStateEvent('popstate',{state:null}));
+ });
+})();
 </script>
 """
 
