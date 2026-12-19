@@ -6,7 +6,7 @@
 Läuft im Workflow .github/workflows/android-app.yml nach `npx cap add android` und vor Gradle:
   - http im Heimnetz erlauben (usesCleartextTraffic) – die Seite fragt den PC (http://PC:8780) direkt ab
   - Kamera (QR-Code vom PC scannen), Bildschirm bleibt an (MainActivity)
-  - targetSdk 36 (Heimnetz ohne Extra-Berechtigung, s. u.)
+  - Heimnetz-Berechtigung ACCESS_LOCAL_NETWORK (Android 17), wird beim Start abgefragt
   - Versionsnummer aus VERSION (versionCode), App-Symbol + Startbild aus pwa/icon-512.png
 """
 import os, re, sys
@@ -43,18 +43,14 @@ if 'usesCleartextTraffic' not in s:  # setzt Capacitor bei server.cleartext meis
 s = must(s, '<uses-permission android:name="android.permission.INTERNET" />',
          '<uses-permission android:name="android.permission.INTERNET" />\n'
          '    <uses-permission android:name="android.permission.CAMERA" />\n'
+         '    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />\n'
          '    <uses-feature android:name="android.hardware.camera" android:required="false" />', 'permissions')
 wr(mf, s)
 
-# ---------- targetSdk 36 ----------
-# Ab targetSdk 37 (Android 17) braucht Zugriff aufs Heimnetz die Laufzeit-Berechtigung ACCESS_LOCAL_NETWORK,
-# sonst laufen Verbindungen zum PC ins Leere (Timeout). Bis 36 ist er mit INTERNET automatisch erlaubt.
-vg = os.path.join(andr, 'variables.gradle')
-s = rd(vg)
-s, n = re.subn(r'targetSdkVersion = \d+', 'targetSdkVersion = 36', s)
-if not n:
-    sys.exit('prepare.py: targetSdkVersion nicht gefunden')
-wr(vg, s)
+# ---------- Heimnetz (Android 17) ----------
+# Android 17 sperrt den Zugriff aufs Heimnetz, bis der Nutzer „Geräte in der Nähe“ / lokales Netzwerk erlaubt
+# (Berechtigung ACCESS_LOCAL_NETWORK, Gruppe NEARBY_DEVICES). Die App fragt beim Start danach (MainActivity).
+# targetSdk bleibt wie von Capacitor vorgegeben.
 
 # ---------- Version ----------
 ver = int(open(os.path.join(base, 'VERSION')).read().strip())
@@ -76,16 +72,24 @@ if not act:
 pkg = re.search(r'^package ([\w.]+);', rd(act), re.M).group(1)
 wr(act, '''package %s;
 
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.WindowManager;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
+    private static final String LAN = "android.permission.ACCESS_LOCAL_NETWORK";
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         // Darts: Bildschirm soll während des Spiels nicht ausgehen
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        // Android 17+: Zugriff aufs Heimnetz (PC mit Autodarts) erlauben lassen
+        if (Build.VERSION.SDK_INT >= 37 && checkSelfPermission(LAN) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[] { LAN }, 4711);
+        }
     }
 }
 ''' % pkg)
