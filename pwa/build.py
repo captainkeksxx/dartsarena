@@ -91,7 +91,7 @@ PCLINK = """<style>
   const t=async(opt)=>{const c=new AbortController(),tm=setTimeout(()=>c.abort(),4000);try{return await fetch(u+'/api/state',{cache:'no-store',signal:c.signal,...opt})}finally{clearTimeout(tm)}};
   try{const r=await t({});if(r.status===502)err='PC antwortet, aber Autodarts (Board Manager) dort nicht.'}
   catch(e){try{await t({mode:'no-cors'});err='PC antwortet, aber der Server dort ist zu alt. Am Dart-PC die Startdatei mit Auto-Update (…-sync…) neu starten.'}
-   catch(e2){err='PC '+a.host+':'+(a.port||8780)+' nicht erreichbar. Läuft DartsArena am PC, gleiches WLAN, Adresse richtig? ('+(e2&&e2.message||e2)+')'}}
+   catch(e2){err='PC '+a.host+':'+(a.port||8780)+' nicht erreichbar. Läuft DartsArena am PC, gleiches WLAN, Adresse richtig? Android: App-Info → Berechtigungen → „Geräte in der Nähe“ erlauben. ('+(e2&&e2.message||e2)+')'}}
   sm.innerHTML=old;
   if(err){edit();let el=document.getElementById('pcErr');if(!el){el=document.createElement('div');el.id='pcErr';el.className='help';el.style.cssText='color:#ff8a80;font-weight:700';box.insertBefore(el,box.children[1])}el.textContent='⚠️ '+err;return}
   const el=document.getElementById('pcErr');if(el)el.remove();
