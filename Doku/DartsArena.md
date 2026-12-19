@@ -53,11 +53,11 @@ Warum so: oben liegt nur, was man doppelklickt. `App` enthält nur, was der Serv
 | `App\darts_server.py` | Lokaler Server, nur Python-Standardbibliothek. Liefert die neueste `*Dart*.html` **aus seinem eigenen Ordner** aus (HTML und Server müssen also zusammen liegen), leitet `/api/*` (HTTP + WebSocket) an Autodarts Desktop (`localhost:3180`) weiter, `/info.json` = LAN-Adresse fürs Handy, `/sync` = Spiegelung. Exit-Code **3** = Port belegt / läuft schon |
 | `Darts-Starten.bat` | Windows: Start **mit Monitor** (Server + Browser am PC) |
 | `Darts-Starten-ohne-Monitor.bat` | Windows: Start **ohne Monitor** (kein Browser, Neustart nach Absturz alle 5 s, Ende bei Code 3) |
-| `Autostart\Autostart-einrichten.bat` | Fragt [1] mit / [2] ohne Monitor und legt `Darts Arena.lnk` im Autostart-Ordner des Benutzers an (minimiert, ohne Admin-Rechte). Nach dem Verschieben des Hauptordners neu ausführen |
+| `Autostart\Autostart-einrichten.bat` | Fragt [1] mit / [2] ohne Monitor und legt `Darts Arena.lnk` im Autostart-Ordner des Benutzers an (sichtbares Fenster: schließen = beenden, ohne Admin-Rechte). Nach dem Verschieben des Hauptordners neu ausführen |
 | `Autostart\Autostart-entfernen.bat` | Löscht diese Autostart-Verknüpfung |
 | `darts-starten.sh` | Linux/macOS: Start **mit Monitor** (öffnet bei Doppelklick ein Terminal); mit Parameter `ohne-monitor` wie die Windows-Variante ohne Monitor |
 | `darts-starten-ohne-monitor.sh` | Linux/macOS: Start **ohne Monitor** (ruft `darts-starten.sh ohne-monitor` auf) |
-| `Autostart\autostart-einrichten.sh` | Linux: [1] mit Monitor → `~/.config/autostart/darts-arena.desktop` (nach Anmeldung am Desktop) · [2] ohne Monitor → systemd-Benutzerdienst `darts-arena` (Neustart bei Absturz, nicht bei Code 3; mit `loginctl enable-linger` ab dem Hochfahren ohne Anmeldung), ohne systemd Rückfall auf `crontab @reboot`. Auswahl auch als Parameter `1`/`2`. Kein root nötig |
+| `Autostart\autostart-einrichten.sh` | Linux: [1] mit Monitor → `~/.config/autostart/darts-arena.desktop` (nach Anmeldung am Desktop) · [2] ohne Monitor → ebenfalls `.desktop`, aber nur Terminal-Fenster mit Server (schließen = beenden; braucht Anmeldung, z. B. automatische Anmeldung) · [3] unsichtbar → systemd-Benutzerdienst `darts-arena` (Neustart bei Absturz, nicht bei Code 3; mit `loginctl enable-linger` ab dem Hochfahren ohne Anmeldung), ohne systemd Rückfall auf `crontab @reboot`. Auswahl auch als Parameter `1`/`2`/`3`. Kein root nötig |
 | `Autostart\autostart-entfernen.sh` | Linux: entfernt .desktop-Eintrag, systemd-Dienst und crontab-Eintrag |
 | `darts-starten-sync.sh` / `Darts-Starten-Sync.bat` | Start mit **Auto-Update von GitHub** für den Dart-PC (siehe 3.3). Parameter `ohne-monitor` (kein Browser). Geholter Stand (Commit) in `.version` |
 | `pwa\build.py` | Baut aus `App\DartsArena.html` die Handy-App (siehe 3.5) |
@@ -78,8 +78,8 @@ Seit 18.12.2026 ist jede Änderung ein **Git-Commit** im Repo – alte Stände h
 4. Handy/Tablet können zusätzlich über die angezeigte Adresse bzw. den QR-Code („Auf Handy / Tablet öffnen“) mitlaufen (Spiegelung).
 
 ### 3.2 Ohne Monitor (Mini-PC als Host, Tablet/Handy als Bildschirm)
-1. Auf dem PC `Darts-Starten-ohne-Monitor.bat` starten (Linux/macOS: `sh darts-starten-ohne-monitor.sh`). Kein Browser am PC; stürzt der Server ab, startet er nach 5 s neu. Läuft er schon (Port belegt), beendet sich das Fenster.
-2. Dauerhaft: einmal `Autostart\Autostart-einrichten.bat` → Option [2]. Rückgängig: `Autostart\Autostart-entfernen.bat`. Linux: `sh Autostart/autostart-einrichten.sh` → Option 2 (systemd-Dienst; Status `systemctl --user status darts-arena`, Log `journalctl --user -u darts-arena`), entfernen mit `sh Autostart/autostart-entfernen.sh`. Startet er ohne Anmeldung nicht, einmal `sudo loginctl enable-linger <benutzer>`.
+1. Auf dem PC `Darts-Starten-ohne-Monitor.bat` starten (Linux/macOS: `sh darts-starten-ohne-monitor.sh`). Kein Browser am PC, aber **immer ein sichtbares Fenster** (cmd bzw. Terminal): daran erkennt man, dass der Server läuft, und Fenster schließen = Server (und Auto-Update) beendet. Stürzt der Server ab, startet er nach 5 s neu. Läuft er schon (Port belegt), beendet sich das Fenster.
+2. Dauerhaft: einmal `Autostart\Autostart-einrichten.bat` → Option [2]. Rückgängig: `Autostart\Autostart-entfernen.bat`. Linux: `sh Autostart/autostart-einrichten.sh` → Option 2 (Terminal-Fenster nach der Anmeldung) oder 3 (unsichtbarer systemd-Dienst; Status `systemctl --user status darts-arena`, Log `journalctl --user -u darts-arena`), entfernen mit `sh Autostart/autostart-entfernen.sh`. Startet er ohne Anmeldung nicht, einmal `sudo loginctl enable-linger <benutzer>`.
 3. Den Hauptordner nach dem Einrichten nicht mehr verschieben (sonst Autostart neu einrichten).
 4. Auf dem Tablet `http://<IP-des-PCs>:8780` öffnen. Das Feld **Autodarts-Adresse bleibt leer** (der Server leitet weiter).
 5. Empfehlungen:
@@ -358,6 +358,7 @@ Ausführliche technische Einträge: `CLAUDE (2).md`.
 | 19.12.2026 | **DartsArena PC wie die Handy-App** (Mo): Vollbild wieder raus, Manifest `display: standalone`, Start `/?app=1` – Statusleiste und Android-Tasten bleiben sichtbar, Zurücktaste = Seite zurück, kein erzwungenes Vollbild. | Commit |
 | 19.12.2026 | **„DartsArena PC“ und `intent://` wieder entfernt** (Mo): kein Vorteil, weil die Handy-App immer in den Browser weiterleitet. Die PC-Seite öffnet wieder im Chrome-Fenster über der App (Custom Tab), weiterhin direkt im Spielmenü (`?app=1`). | Commit |
 | 19.12.2026 | **Spiegelung: Autodarts-Gerät** – ein Browser am PC (localhost) gilt nur noch als „hört auf Autodarts“, solange sein Tab sichtbar ist. Ein vergessener/verdeckter Tab am PC blockiert sonst die Würfe auf Handy/Tablet. | Commit |
+| 19.12.2026 | **Start immer mit sichtbarem Fenster** (Mo): Windows-Autostart-Verknüpfung normal statt minimiert, Auto-Update-Prüfung läuft im selben Fenster (`start /b`, kein zweites „Darts Arena Sync“-Fenster), Fenstertitel „Fenster schliessen = beenden“, `Darts-Starten-Sync.bat` bricht ab, wenn 8780 schon belegt ist. Linux: `darts-starten.sh ohne-monitor` öffnet ebenfalls ein Terminal (wenn ein Desktop da ist), Autostart [2] = `.desktop` mit Terminal, systemd-Dienst jetzt [3]. Bestehender Autostart: einmal neu einrichten. | Commit |
 
 ---
 

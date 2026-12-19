@@ -17,7 +17,7 @@ if "%TARGET%"=="Darts-Starten-ohne-Monitor.bat" set "ARGS=ohne-monitor"
 set TARGET=Darts-Starten-Sync.bat
 :nosync
 set "DIR=%CD%\"
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$l=Join-Path ([Environment]::GetFolderPath('Startup')) 'Darts Arena.lnk'; $s=(New-Object -ComObject WScript.Shell).CreateShortcut($l); $s.TargetPath=Join-Path $env:DIR $env:TARGET; $s.Arguments=$env:ARGS; $s.WorkingDirectory=$env:DIR; $s.WindowStyle=7; $s.Save(); Write-Host ('Angelegt: '+$l)"
-if errorlevel 1 (echo Fehler beim Anlegen der Verknuepfung.) else (echo Fertig: Beim naechsten Windows-Start laeuft %TARGET% automatisch ^(minimiert^).)
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$l=Join-Path ([Environment]::GetFolderPath('Startup')) 'Darts Arena.lnk'; $s=(New-Object -ComObject WScript.Shell).CreateShortcut($l); $s.TargetPath=Join-Path $env:DIR $env:TARGET; $s.Arguments=$env:ARGS; $s.WorkingDirectory=$env:DIR; $s.WindowStyle=1; $s.Save(); Write-Host ('Angelegt: '+$l)"
+if errorlevel 1 (echo Fehler beim Anlegen der Verknuepfung.) else (echo Fertig: Beim naechsten Windows-Start laeuft %TARGET% automatisch ^(im sichtbaren Fenster - Fenster schliessen = beenden^).)
 echo Entfernen: Autostart-entfernen.bat
 pause

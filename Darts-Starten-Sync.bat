@@ -12,13 +12,19 @@ set "REPO=captainkeksxx/dartsarena"
 if defined DARTS_REPO set "REPO=%DARTS_REPO%"
 set "MODE=%~1"
 if /i "%MODE%"=="sync-loop" goto loop
+title Darts Arena - Fenster schliessen = beenden
+netstat -an | find ":8780 " | find /i "LISTEN" >nul && (
+  echo Darts Arena laeuft bereits ^(Port 8780 belegt^). Dieses Fenster schliesst in 10 Sekunden.
+  timeout /t 10 >nul
+  exit /b 0
+)
 call :holen ganz
-tasklist /v /fi "IMAGENAME eq cmd.exe" 2>nul | find /i "Darts Arena Sync" >nul || start "Darts Arena Sync" /min cmd /c ""%~f0" sync-loop"
+rem Update-Pruefung im selben Fenster (laeuft im Hintergrund mit): Fenster schliessen beendet Server UND Updates
+start "" /b cmd /c ""%~f0" sync-loop"
 if /i "%MODE%"=="ohne-monitor" (call "%~dp0Darts-Starten-ohne-Monitor.bat") else (call "%~dp0Darts-Starten.bat")
 exit /b 0
 
 :loop
-title Darts Arena Sync
 :loop2
 timeout /t 120 /nobreak >nul
 netstat -an | find ":8780 " | find /i "LISTEN" >nul || exit /b 0

@@ -3,7 +3,8 @@ rem Darts Arena OHNE Monitor am PC (Bedienung per Tablet/Handy im WLAN).
 rem - oeffnet keinen Browser auf dem PC
 rem - startet den Server nach einem Absturz automatisch neu
 rem - fuer den Autostart: Autostart-einrichten.bat
-title Darts Arena Server (ohne Monitor)
+title Darts Arena (ohne Monitor) - Fenster schliessen = beenden
+echo Darts Arena ohne Monitor - dieses Fenster schliessen = Server beenden.
 cd /d "%~dp0App"
 set DARTS_NO_BROWSER=1
 set PY=python
