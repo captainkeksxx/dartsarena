@@ -1188,7 +1188,9 @@ body.man .nexthint span{white-space:normal;display:-webkit-box;-webkit-line-clam
 .mr.ballown{box-shadow:inset 0 0 0 2px var(--pc),0 0 16px color-mix(in srgb,var(--pc) 40%,transparent)}
 .mr .ballico{font-size:.55em;vertical-align:.3em;margin-left:.1em;display:inline-block;animation:ballBob 1.6s ease-in-out infinite}
 .mr .btag{display:inline-block;padding:0 6px;border-radius:99px;background:var(--pc);color:#071018;font-weight:900;font-size:.72rem;letter-spacing:.03em}
-.mr .mr-w .bst{font-weight:800;font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1 1 auto}
+.mr.brow .mr-sum{justify-content:flex-start;padding:0 6px}
+.mr .bst{font-weight:800;font-size:.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;display:block}
+.mr .mr-big.bgl .bgoal{color:var(--pc)}
 .mr .bstat{display:flex;gap:14px;justify-content:center;font-size:.78rem;color:var(--muted);font-weight:700}
 .mr .bstat b{color:var(--text);font-size:1.05em}
 /* ===== Rechner-Menü: Stufe 1 große Kacheln + Beschreibung, Stufe 2 Einstellungen ===== */
@@ -2700,7 +2702,7 @@ function validateMode(){
  if(mode==='cricket'&&$('crNums').value==='own'&&!crOwn.length)err='Mindestens eine Zahl für Cricket auswählen.';
  if(mode==='zones'&&!(+$('zR1').value<+$('zR2').value&&+$('zR2').value<+$('zR3').value))err='Zonen-Radien müssen von innen nach außen größer werden.';
  if(mode==='boccia'&&roster.length<2)err='Boccia braucht mindestens 2 Spieler – allein: Spiel „Zonen“.';
- if(mode==='ball'&&roster.length!==2)err='Darts-Ball ist für genau 2 Spieler.';
+ if(mode==='ball'&&roster.length<2)err='Darts-Ball braucht mindestens 2 Spieler.';
  if(mode==='lms'&&!['lmsX','lmsS','lmsSi','lmsSo','lmsD','lmsT'].some(id=>$(id).checked))err='Mindestens einen Ring für Last Man Standing auswählen.';
  if(mode==='hilo'&&$('hlMode').value==='duel'&&roster.length<2)err='Higher & Lower „Vorlegen“ braucht mindestens 2 Spieler.';
  if(mode==='dbl'&&$('dblMode').value==='co'&&!dblCoNums.length)err='Mindestens einen Start-Rest für das Checkout-Training auswählen.';
@@ -2740,7 +2742,7 @@ const GAME_INFO={
  hilo:{who:'1–8 Spieler · Spaß',txt:['Klassisch: Es gibt eine Grenze – die nächste Aufnahme muss höher oder tiefer sein. Wer es nicht schafft, verliert ein Leben; wer zuletzt noch Leben hat, gewinnt.','Vorlegen (ab 2 Spielern): Einer legt mit 3 Darts eine Vorgabe vor, alle anderen müssen sie in der Richtung der Runde (höher oder tiefer) schlagen. Das Vorlegen wechselt jede Runde.']},
  dd:{who:'1–8 Spieler · Duell',txt:['Alle spielen auf dasselbe Feld: erst D1, dann D2 … bis D20 (und Bull). Wer trifft, bekommt so viele Punkte wie die Zahl, das Feld ist dann zu.','Welcher Ring zählt, ob es vorzeitig endet und ob mehrere Treffer pro Aufnahme erlaubt sind, ist einstellbar.']},
  lms:{who:'1–8 Spieler · Überleben',txt:['Jede Runde gibt es ein zufälliges Ziel für alle. Wer es oft genug trifft, gewinnt Leben – wer zu selten trifft, verliert welche.','Wer am Rundenende keine Leben mehr hat, ist raus. Wer als Letzter steht, gewinnt.']},
- ball:{who:'genau 2 Spieler · Fußball',txt:['Jeder hat ein zufälliges Torfeld. Wer den Ball hat, schießt aufs Tor des Gegners – Treffer = Tor. Wer ihn nicht hat, holt ihn sich über das Ballbesitz-Feld (Standard: Bull).','Mit Parieren, Anstoß, Halbzeit, Nachspielzeit und Ballbesitz-Statistik wie im echten Fußball.']},
+ ball:{who:'2–8 Spieler · Fußball',txt:['Jeder hat ein zufälliges Torfeld. Wer den Ball hat, schießt auf ein Tor der Gegner – Treffer = Tor. Wer ihn nicht hat, holt ihn sich über das Ballbesitz-Feld (Standard: Bull).','Mit Parieren, Anstoß, Halbzeit, Nachspielzeit und Ballbesitz-Statistik wie im echten Fußball.']},
  hs:{who:'1–8 Spieler · Training',txt:['So viele Punkte wie möglich in einer festen Zahl von Aufnahmen. Gut, um den Schnitt zu verbessern.','Die App zählt auch 100er, 140er und 180er.']},
  sector:{who:'1–8 Spieler · Training',txt:['Du wählst Felder aus, die nacheinander (oder zufällig) trainiert werden. Jeder Treffer zählt – oder nach Feldwert (S1, D2, T3).','Ideal, um gezielt an Schwachstellen zu arbeiten.']},
  dbl:{who:'1–8 Spieler · Training',txt:['Doppel-Ketten wie im Finish: D20 → D10 → D5, D16 → D8 → D4 … Wer trifft, bleibt dran; wer zu tief trifft, landet im nächsten Kettenfeld.','Spielart „Checkout“: Start-Rest wählen (40, 38 … 2) – es wird echt mitgezählt, bis zur D1 (3 Darts), dann von vorne.']},
@@ -5806,7 +5808,7 @@ const DDuel=(()=>{
    Anstoß (nach Tor Ball zum Gegner, zu Beginn beim Anwerfer), Torfeld-Wechsel (Tor/Runde/Halbzeit), Ballbesitz-Feld
    (Bull/zufällig/1-18-4…/1-2-3… → Bull = Nachspielzeit; Wechsel nach Tor oder nach X Aufnahmen), Spielende (Tore/Aufnahmen). */
 const DartsBall=(()=>{
- let S=null;const self={adLayout:'arena',tapBoard:true,tap:boardTap,mobPad:true};   // Handy: Zahlenfeld + Spielerzeilen statt Scheibe
+ let S=null,padK='';const self={adLayout:'arena',tapBoard:true,tap:boardTap,mobPad:true};   // Handy: Zahlenfeld + Spielerzeilen statt Scheibe
  const RN={all:'Ganzes Feld',double:'Double',triple:'Triple',single:'Single',inner:'Single innen',outer:'Single außen'};
  const CW=[1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5,20],NUM=[...Array(20)].map((_,i)=>i+1);
  const hitR=(r,t,nn,m,inn)=>{if(nn!==t)return false;if(t===25)return true;if(r==='all')return true;
@@ -5817,6 +5819,10 @@ const DartsBall=(()=>{
  const n=()=>S.players.length;
  const gl=i=>pre(S.o.ring,S.goal[i]),pl=()=>pre(S.o.posRing,S.posF);
  const rndGoal=avoid=>{const c=NUM.filter(x=>!avoid.includes(x));return c[Math.floor(Math.random()*c.length)]};
+ // 2+ Spieler (Mo 19.12.): jeder hat ein eigenes Torfeld, wer am Ball ist, darf auf jedes fremde Tor schießen. Paraden: S.pend = [{by,def,k,sv,saved}], der Torwart pariert in seiner nächsten Aufnahme.
+ const newGoals=()=>{S.goal=[];S.players.forEach((q,i)=>S.goal[i]=rndGoal([...S.goal,S.posF]))};
+ const others=i=>S.players.map((q,j)=>j).filter(j=>j!==i);
+ const pendOf=i=>S.pend.filter(x=>x.def===i);
  const posAt=k=>{const o=S.o;if(o.pos==='bull')return 25;if(o.pos==='rand'){const c=NUM.concat(25).filter(x=>x!==S.posF&&!S.goal.includes(x));return c[Math.floor(Math.random()*c.length)]}
   const seq=o.pos==='cw'?CW:NUM;return k<seq.length?seq[k]:25};
  const stoppage=()=>S.o.pos!=='bull'&&S.o.pos!=='rand'&&S.posK>=20;
@@ -5825,70 +5831,74 @@ const DartsBall=(()=>{
   const o={ring:g.ballRing||'double',goalSw:g.ballGoalSw||'goal',end:g.ballEnd||'goals',goals:+g.ballGoals||3,visits:+g.ballVisits||20,
    pos:g.ballPos||'bull',posRing:g.ballPosRing||'all',posSw:g.ballPosSw||'goal',posEvery:+g.ballPosEvery||3,parry:!!g.ballParry,parryN:+g.ballParryN||1,multi:!!g.ballMulti,kick:!!g.ballKick};
   if(o.pos==='cw'||o.pos==='num'){o.posSw='visits';o.posEvery=1;o.end='visits';o.visits=21}   // einmal ums Board: jede Aufnahme ein Feld weiter, Bull = 21. Aufnahme (Nachspielzeit)
-  S={o,cur:0,visit:[],hold:false,over:false,ball:o.kick?0:-1,goal:[0,0],posK:0,posF:25,pend:null,vis:0,half:false,total:0,log:[],vg:0,
+  S={o,cur:0,visit:[],hold:false,over:false,ball:o.kick?0:-1,goal:[],posK:0,posF:25,pend:[],vis:0,half:false,total:0,log:[],vg:0,vgDef:-1,
    players:players.map(p=>({...p,goals:0,darts:0,visits:0,poss:0,wins:0,shots:0,saves:0,svTry:0,last:[]}))};
-  S.goal[0]=rndGoal([]);S.goal[1]=rndGoal([S.goal[0]]);S.posF=posAt(0);if(S.posF!==25&&S.goal.includes(S.posF))S.goal=S.goal.map(x=>x===S.posF?rndGoal([...S.goal,S.posF]):x);
+  S.posF=posAt(0);newGoals();
   startShell(self)};
- self.save=()=>clone(S);self.load=s=>{S=s};
+ self.save=()=>clone(S);self.load=s=>{S=s;if(!Array.isArray(S.pend))S.pend=S.pend?[{...S.pend,def:1-S.pend.by}]:[];if(S.vgDef==null)S.vgDef=-1};
  // Bot: parieren (eigenes Torfeld), mit Ball aufs gegnerische Torfeld schießen, sonst Ballbesitz-Feld holen
- self.bot=()=>{if(!S||S.over)return null;const i=S.cur,p=S.players[i];if(S.hold)return {p};const opp=1-i,o=S.o;
+ self.bot=()=>{if(!S||S.over)return null;const i=S.cur,p=S.players[i];if(S.hold)return {p};const o=S.o;
   const at=(t,r)=>t===25?{n:25,m:2}:Bot.ring(t,r);
-  if(S.pend&&S.pend.by===opp)return {p,aim:at(S.goal[i],o.ring)};
-  if(S.ball===i)return {p,aim:at(S.goal[opp],o.ring)};
+  if(pendOf(i).length)return {p,aim:at(S.goal[i],o.ring)};
+  if(S.ball===i){const j=others(i).sort((a,b)=>S.players[b].goals-S.players[a].goals)[0];return {p,aim:at(S.goal[j],o.ring)}}
   return {p,aim:at(S.posF,o.posRing)}};
  self.over=()=>!!S&&S.over;self.holding=()=>!!S&&!S.over&&S.hold;self.active=()=>!!S&&!S.over&&!S.hold;
  self.visitLen=()=>S.visit.length;self.visitLabel=i=>S.visit[i].label;
+ self.padNums=()=>!S?ALL_NUMS:[...new Set([...S.goal,S.posF])].sort((a,b)=>a-b);   // Handy: nur Tor- und Ballbesitz-Felder (Mo 19.12.)
  self.padInner=()=>!!S&&(['inner','outer'].includes(S.o.ring)||(['inner','outer'].includes(S.o.posRing)&&S.posF!==25));
- const score=()=>S.players[0].goals+' : '+S.players[1].goals;
+ const score=()=>S.players.map(q=>q.goals).join(' : ');
  const goalFor=(i,live)=>{const q=S.players[i];q.goals++;S.log.push({by:i,t:S.vis});
   if(live!==false)celebrate('goal',q,score(),q.goals===1?'Erstes Tor!':'')};
- const afterGoals=(scorer,cnt)=>{   // Torfeld-/Ballfeld-Wechsel nach gezählten Toren
-  if(!cnt)return;const opp=1-scorer;
-  if(S.o.goalSw==='goal'){S.goal[opp]=rndGoal([S.goal[scorer],S.posF])}
+ const afterGoals=(scorer,cnt,def)=>{   // Torfeld-/Ballfeld-Wechsel nach gezählten Toren (def = Spieler, der das Tor kassiert hat)
+  if(!cnt)return;
+  if(S.o.goalSw==='goal'){S.goal[def]=rndGoal([...S.goal.filter((x,j)=>j!==def),S.posF])}
   if(S.o.posSw==='goal')for(let k=0;k<cnt;k++)advPos()};
  const won=()=>S.o.end==='goals'&&S.players.some(q=>q.goals>=S.o.goals);
- const confirmPend=i=>{const opp=1-i,k=S.pend.k;S.pend=null;for(let j=0;j<k;j++)goalFor(opp);if(k){S.ball=S.o.kick?i:-1;afterGoals(opp,k)}};
- self.throwDart=(nn,m,inn,meta)=>{if(S.visit.length>=3||S.over)return false;const i=S.cur,p=S.players[i],opp=1-i;
+ const confirmPend=i=>{const P=pendOf(i);S.pend=S.pend.filter(x=>x.def!==i);   // nicht gehaltene Schüsse auf Torwart i zählen
+  P.forEach(x=>{for(let j=0;j<x.k;j++)goalFor(x.by);if(x.k){if(S.ball===x.by||S.ball<0)S.ball=S.o.kick?i:-1;afterGoals(x.by,x.k,i)}})};
+ self.throwDart=(nn,m,inn,meta)=>{if(S.visit.length>=3||S.over)return false;const i=S.cur,p=S.players[i];
   if(!S.visit.length)p.visits++;p.darts++;S.total++;if(S.ball>=0)S.players[S.ball].poss++;
   const d={label:lbl(nn,m)+(m===1&&nn>0&&nn<25&&self.padInner()&&inn?'ᵢ':''),pos:dartPos(nn,m,inn,meta),ok:false};
   const end=()=>{S.visit.push(d);if(S.visit.length>=3)S.hold=true;return true};
-  if(S.pend&&S.pend.by===opp){   // Parade-Versuch
+  const P0=pendOf(i)[0];
+  if(P0){   // Parade-Versuch (auf das eigene Torfeld)
    p.svTry++;
-   if(hitR(S.o.ring,S.goal[i],nn,m,inn)){S.pend.sv++;d.ok=true;
-    if(S.pend.sv>=S.o.parryN){S.pend.k--;S.pend.sv=0;S.pend.saved++;p.saves++;d.note='GEHALTEN!';d.cls='good';
+   if(hitR(S.o.ring,S.goal[i],nn,m,inn)){P0.sv++;d.ok=true;
+    if(P0.sv>=S.o.parryN){P0.k--;P0.sv=0;P0.saved++;p.saves++;d.note='GEHALTEN!';d.cls='good';
      celebrate('save',p,'Gehalten!',score());
-     if(S.pend.k<=0){S.pend=null;S.ball=i}}
-    else{d.note='Parade '+S.pend.sv+'/'+S.o.parryN;d.cls='good'}}
+     if(P0.k<=0){S.pend=S.pend.filter(x=>x!==P0);if(S.ball===P0.by||S.ball<0)S.ball=i}}
+    else{d.note='Parade '+P0.sv+'/'+S.o.parryN;d.cls='good'}}
    else{d.note=nn?'✗':'außen';d.cls='bad'}
    // nicht mehr zu halten (zu wenige Darts übrig) → Tor steht sofort fest; Restdarts spielen normal weiter
-   if(S.pend&&S.o.parryN-S.pend.sv>3-(S.visit.length+1)){confirmPend(i);d.note+=' · TOR '+score();
+   const P1=pendOf(i)[0];
+   if(P1&&S.o.parryN-P1.sv>3-(S.visit.length+1)){confirmPend(i);d.note+=' · TOR '+score();
     if(won()){S.visit.push(d);S.over=true;S.hold=true;return true}}
    return end()}
-  if(S.ball===i){p.shots++;
-   if(hitR(S.o.ring,S.goal[opp],nn,m,inn)){d.ok=true;d.cls='good';
-    if(S.o.parry){S.pend=S.pend&&S.pend.by===i?S.pend:{by:i,k:0,sv:0,saved:0};S.pend.k++;d.note='TOR? ⚽';toast('Schuss aufs Tor! '+S.players[opp].name+' kann parieren','good')}
-    else{goalFor(i);S.vg++;afterGoals(i,1);d.note='TOR! '+score();if(won()){S.visit.push(d);S.over=true;S.hold=true;return true}}
+  if(S.ball===i){p.shots++;const j=others(i).find(j=>hitR(S.o.ring,S.goal[j],nn,m,inn));
+   if(j!=null){d.ok=true;d.cls='good';
+    if(S.o.parry){let P=S.pend.find(x=>x.by===i&&x.def===j);if(!P){P={by:i,def:j,k:0,sv:0,saved:0};S.pend.push(P)}P.k++;d.note='TOR? ⚽';toast('Schuss aufs Tor! '+S.players[j].name+' kann parieren','good')}
+    else{goalFor(i);S.vg++;S.vgDef=j;afterGoals(i,1,j);d.note='TOR! '+score();if(won()){S.visit.push(d);S.over=true;S.hold=true;return true}}
     S.visit.push(d);if(!S.o.multi||S.visit.length>=3)S.hold=true;return true}
    d.note=nn?'✗':'außen';d.cls=nn?'bad':'meh';return end()}
   // ohne Ball: Ballbesitz-Feld holen
   if(hitR(S.o.posRing,S.posF,nn,m,inn)){S.ball=i;p.wins++;d.ok=true;d.note='⚽ Ball!';d.cls='good';return end()}
   d.note=nn?'✗':'außen';d.cls=nn?'meh':'meh';return end()};
- self.next=()=>{const i=S.cur,p=S.players[i],opp=1-i;
+ self.next=()=>{const i=S.cur,p=S.players[i],N=n();
   // Parade-Aufnahme vorbei → nicht gehaltene Tore zählen
-  if(S.pend&&S.pend.by===opp)confirmPend(i);
-  if(S.vg){S.ball=S.o.kick?opp:-1;S.vg=0}
+  if(pendOf(i).length)confirmPend(i);
+  if(S.vg){S.ball=S.o.kick&&S.vgDef>=0?S.vgDef:-1;S.vg=0;S.vgDef=-1}   // Anstoß bekommt, wer das Tor kassiert hat
   S.vis++;p.last=S.visit;S.visit=[];S.hold=false;
-  const round=S.vis%2===0;
-  if(round){const r=S.vis/2;
-   if(S.o.goalSw==='round'){S.goal[0]=rndGoal([S.posF]);S.goal[1]=rndGoal([S.goal[0],S.posF])}
+  const round=S.vis%N===0;
+  if(round){const r=S.vis/N;
+   if(S.o.goalSw==='round')newGoals();
    if(S.o.posSw==='visits'&&r%S.o.posEvery===0&&!(S.o.end==='visits'&&r>=S.o.visits))advPos();
    if(S.o.end==='visits'&&!S.half&&r===Math.floor(S.o.visits/2)&&r<S.o.visits){S.half=true;
-    if(S.o.goalSw==='half')S.goal=[S.goal[1],S.goal[0]];
+    if(S.o.goalSw==='half')S.goal.unshift(S.goal.pop());   // Seitenwechsel: Torfelder rücken eins weiter (2 Spieler = tauschen)
     toast('⏱ Halbzeit '+score()+(S.o.goalSw==='half'?' – Seitenwechsel':''),'good')}}
-  if(won()&&!S.pend){S.over=true;return}
-  if(S.o.end==='visits'&&S.vis>=2*S.o.visits&&!S.pend){S.over=true;return}
-  S.cur=opp};
- self.finish=()=>{S.over=true;S.hold=false;const s=[...S.players].sort((a,b)=>b.goals-a.goals),rk=rankBy(s,q=>q.goals),w=s[0],draw=s[0].goals===s[1].goals;
+  if(won()&&!S.pend.length){S.over=true;return}
+  if(S.o.end==='visits'&&S.vis>=N*S.o.visits&&!S.pend.length){S.over=true;return}
+  S.cur=(i+1)%N};
+ self.finish=()=>{S.over=true;S.hold=false;const s=[...S.players].sort((a,b)=>b.goals-a.goals),rk=rankBy(s,q=>q.goals),w=s[0],draw=s.length>1&&s[0].goals===s[1].goals;
   const legStats={};S.players.forEach(q=>legStats[q.name+'|'+q.color]={goals:q.goals,darts:q.darts,poss:q.poss,total:S.total,saves:q.saves});
   showFinished({game:'⚽ Darts-Ball · Tor '+RN[S.o.ring]+(S.o.parry?' · Parieren':''),icon:'⚽',legStats,
    sub:draw?'Unentschieden <b>'+score()+'</b>':'gewinnt <b>'+Math.max(...S.players.map(q=>q.goals))+' : '+Math.min(...S.players.map(q=>q.goals))+'</b>',
@@ -5896,46 +5906,51 @@ const DartsBall=(()=>{
    rows:s.map((q,k)=>({name:q.name,color:q.color,rank:rk[k],main:q.goals,cells:[pct(q.poss,S.total),q.wins,q.shots,S.o.parry?q.saves:'–',q.darts]}))})};
  self.finishNow=()=>{if(S){S.over=true;S.hold=false;self.finish()}};
  self.matchCols=M=>({cols:['Tore','Ballbesitz'],cells:p=>{const a=M.acc[M.key(p)]||{};return [a.goals||0,pct(a.poss||0,a.total||0)]}});
- const target=()=>{const i=S.cur,opp=1-i;
-  if(S.pend&&S.pend.by===opp)return {k:'parry',n:S.goal[i],r:S.o.ring,txt:'🧤 Parieren: '+gl(i)+' treffen ('+S.pend.sv+'/'+S.o.parryN+')'+(S.pend.k>1?' · '+S.pend.k+' Schüsse':'')};
-  if(S.ball===i)return {k:'goal',n:S.goal[opp],r:S.o.ring,txt:'⚽ Am Ball – Tor auf '+gl(opp)+subR(S.o.ring)};
+ const target=()=>{const i=S.cur,P=pendOf(i)[0];
+  if(P)return {k:'parry',n:S.goal[i],r:S.o.ring,sv:P.sv,txt:'🧤 Parieren: '+gl(i)+' treffen ('+P.sv+'/'+S.o.parryN+')'+(P.k>1?' · '+P.k+' Schüsse':'')};
+  if(S.ball===i){const os=others(i);return {k:'goal',n:os.length===1?S.goal[os[0]]:null,r:S.o.ring,txt:'⚽ Am Ball – Tor auf '+os.map(gl).join(' / ')+subR(S.o.ring)}}
   return {k:'pos',n:S.posF,r:S.o.posRing,txt:(S.ball<0?'Ball frei':'Ball bei '+esc(S.players[S.ball].name))+' – '+pl()+(S.posF!==25?subR(S.o.posRing):'')+' holt ihn'+(stoppage()?' (Nachspielzeit)':'')}};
  const st=(num,rg)=>{const t=S.over?null:target();
-  if(t&&num===t.n&&ringsOf(t.r,num).includes(rg))return 'cur';
-  for(let i=0;i<2;i++)if(num===S.goal[i]&&ringsOf(S.o.ring,num).includes(rg))return S.players[i].color;
+  if(t&&(t.k==='goal'?others(S.cur).some(j=>S.goal[j]===num):num===t.n)&&ringsOf(t.r,num).includes(rg))return 'cur';
+  for(let i=0;i<n();i++)if(num===S.goal[i]&&ringsOf(S.o.ring,num).includes(rg))return S.players[i].color;
   if(num===S.posF&&ringsOf(S.o.posRing,num).includes(rg))return '#b49a2c';
   return ''};
- self.render=()=>{const p=S.players[S.cur],ad=isAD(),t=target(),A=S.players[0],B=S.players[1];
+ self.render=()=>{const p=S.players[S.cur],ad=isAD(),t=target(),N=n();
   $('gTitle').textContent='Darts-Ball';
-  $('gSub').textContent=(S.o.end==='goals'?S.o.goals+' Tore zum Sieg':'Aufnahme '+Math.min(Math.floor(S.vis/2)+1,S.o.visits)+' / '+S.o.visits+(S.half?' · 2. Halbzeit':''))+' · Tor '+RN[S.o.ring]+' · Ball über '+pl();
-  const bal=S.ball<0?'frei':esc(S.players[S.ball].name);
-  const head='<div class="tb-head" style="--pc:'+p.color+'"><div><small>Spielstand</small><b class="cur" style="white-space:nowrap"><span style="color:'+A.color+'">'+A.goals+'</span> : <span style="color:'+B.color+'">'+B.goals+'</span></b><em>'+(S.o.end==='goals'?'bis '+S.o.goals:S.half?'2. Halbzeit':'1. Halbzeit')+'</em></div>'+
-   '<div><small>Ziel</small><b class="cur">'+(t.k==='pos'?pl():pre(t.r,t.n))+'</b><em>'+(t.k==='goal'?'Tor!':t.k==='parry'?'Parade '+S.pend.sv+'/'+S.o.parryN:'Ball holen')+'</em></div>'+
-   (S.ball<0?'<div><small>Ballbesitz</small><b>–</b><em>Ball frei</em></div>':'<div class="ball-own" style="--bc:'+S.players[S.ball].color+'"><small>⚽ Ballbesitz</small><b class="cur" style="color:'+S.players[S.ball].color+'">'+esc(S.players[S.ball].name.length>(mobG()?0:7)?ini(S.players[S.ball].name):S.players[S.ball].name)+'</b><em>⚽ am Ball</em></div>')+'</div>';
-  const board=tgtBoard(st,S.visit.map(d=>d.pos?{...d.pos,ok:d.ok}:null),ad?'':'boc-main');
+  $('gSub').textContent=(S.o.end==='goals'?S.o.goals+' Tore zum Sieg':'Aufnahme '+Math.min(Math.floor(S.vis/N)+1,S.o.visits)+' / '+S.o.visits+(S.half?' · 2. Halbzeit':''))+' · Tor '+RN[S.o.ring]+' · Ball über '+pl();
+  const mb=!ad&&mobG();
+  // Handy: Padnummern folgen den Tor-/Ballfeldern (ändern sich im Spiel)
+  if(mb){const k=self.padNums().join(',');if(padK!==k){padK=k;rebuildPad()}}
+  const ld=S.players.reduce((a,q)=>q.goals>a.goals?q:a,S.players[0]),tie=S.players.filter(q=>q.goals===ld.goals).length>1;
+  const sc=N===2?'<b class="cur" style="white-space:nowrap">'+S.players.map(q=>'<span style="color:'+q.color+'">'+q.goals+'</span>').join(' : ')+'</b>'
+   :'<b class="cur" style="white-space:nowrap'+(tie?'':';color:'+ld.color)+'">'+ld.goals+'</b>';   // ab 3 Spielern: höchste Torzahl (wer führt, steht darunter)
+  const head='<div class="tb-head" style="--pc:'+p.color+'"><div><small>Spielstand</small>'+sc+'<em>'+(S.o.end==='goals'?'bis '+S.o.goals:S.half?'2. Halbzeit':'1. Halbzeit')+(N>2?' · '+(tie?'gleich':esc(ini(ld.name))+' führt'):'')+'</em></div>'+
+   '<div><small>Ziel</small><b class="cur">'+(t.k==='pos'?pl():t.k==='goal'&&t.n==null?'⚽ Tor':pre(t.r,t.n))+'</b><em>'+(t.k==='goal'?(t.n==null?others(S.cur).map(gl).join(' · '):'Tor!'):t.k==='parry'?'Parade '+t.sv+'/'+S.o.parryN:'Ball holen')+'</em></div>'+
+   (S.ball<0?'<div><small>Ballbesitz</small><b>–</b><em>Ball frei</em></div>':'<div class="ball-own" style="--bc:'+S.players[S.ball].color+'"><small>⚽ Ballbesitz</small><b class="cur" style="color:'+S.players[S.ball].color+'">'+esc(S.players[S.ball].name.length>(mb?0:7)?ini(S.players[S.ball].name):S.players[S.ball].name)+'</b><em>⚽ am Ball</em></div>')+'</div>';
+  const board=mb?'':tgtBoard(st,S.visit.map(d=>d.pos?{...d.pos,ok:d.ok}:null),ad?'':'boc-main');
   const item=d=>({val:d.label,label:d.note,cls:d.cls});
   const pq=q=>pct(q.poss,S.total);
-  if(ad){$('pStrip').innerHTML=trCards(S,n(),{sub:q=>'Tor <b>'+gl(S.players.indexOf(q))+'</b>'+(S.ball===S.players.indexOf(q)?' · ⚽ am Ball':''),big:q=>q.goals+(S.ball===S.players.indexOf(q)?'<span class="ballico">⚽</span>':''),
+  if(ad){$('pStrip').innerHTML=trCards(S,N,{sub:q=>'Tor <b>'+gl(S.players.indexOf(q))+'</b>'+(S.ball===S.players.indexOf(q)?' · ⚽ am Ball':''),big:q=>q.goals+(S.ball===S.players.indexOf(q)?'<span class="ballico">⚽</span>':''),
     stats:q=>[['Ballbesitz',pq(q)],['Ballgewinne',q.wins]].concat(S.o.parry?[['Paraden',q.saves]]:[['Schüsse',q.shots]]),item});
    if(S.ball>=0&&$('pStrip').children[S.ball])$('pStrip').children[S.ball].classList.add('ballown');
    $('stage').innerHTML='';$('sideBoard').innerHTML=tbSide(p.color,head,board,null)}
-  else if(mobG()){mobMode(1);   // Handy (manuell): keine Scheibe, Zeilen wie X01/Killer mit Ballbesitz, Tor, Verteidigen, Paraden
-   const stat=i=>{const o=1-i;
-    if(S.pend&&S.pend.by===o)return '🧤 Parieren: '+gl(i)+' treffen'+(S.o.parryN>1?' ('+S.pend.sv+'/'+S.o.parryN+')':'');
-    if(S.pend&&S.pend.by===i)return '⚽ Schuss aufs Tor – '+esc(S.players[o].name)+' pariert';
-    if(S.ball===i)return '⚽ Am Ball → schießt auf '+gl(o);
-    if(S.ball===o)return '🛡 Verteidigt '+gl(i)+' · Ball über '+pl();
-    return 'Ball frei – '+pl()+' holt ihn'};
+  else if(mb){mobMode(1);   // Handy (manuell): keine Scheibe; Zeile wie Killer: links das eigene Torfeld, rechts Tore | Legs (Sets), Status über den 3 Treffer-Kacheln
+   const stat=i=>{const P=pendOf(i)[0],Q=S.pend.find(x=>x.by===i);
+    if(P)return '🧤 Parieren '+gl(i)+(S.o.parryN>1?' '+P.sv+'/'+S.o.parryN:'');
+    if(Q)return '⚽ Schuss – '+esc(ini(S.players[Q.def].name))+' pariert';
+    if(S.ball===i)return '⚽ → '+others(i).map(gl).join(' · ');
+    if(S.ball>=0)return '🛡 Ball über '+pl();
+    return '○ Ball frei: '+pl()};
    const S2=Match.on&&Match.o.sets>1,mp=q=>Match.on?Match.pl.find(x=>x.name===q.name&&x.color===q.color):null;
-   $('stage').innerHTML='<div class="ng mhead">'+head+'</div>'+mobRows(S.players.map((q,i)=>{const act=i===S.cur,v=act?S.visit:q.last||[];
-    return {color:q.color,active:act,cls:S.ball===i?'ballown':'',big:q.goals+(S.ball===i?'<span class="ballico">⚽</span>':''),dn:q.darts,name:q.name,
-     darts:v.map(d=>({l:d.label,rt:(d.note||'').replace(/ \d+ : \d+$/,''),cls:d.cls||''})),
-     cells:Match.on?[[mp(q)?mp(q).legs:0,'Legs'],S2?[mp(q)?mp(q).sets:0,'Sets']:[gl(i),'Eig. Tor']]:[[gl(i),'Eig. Tor'],[pq(q),'Besitz']],
-     wide:'<div class="bst">'+stat(i)+'</div>',
-     note:'<span class="bstat"><span><b>'+q.wins+'</b> Ballgewinne</span><span><b>'+q.shots+'</b> Schüsse</span>'+(S.o.parry?'<span><b>'+q.saves+'</b> Paraden</span>':'')+(Match.on?'<span><b>'+pq(q)+'</b> Besitz</span>':'')+'</span>'}}))}
+   $('stage').innerHTML='<div class="ng mhead">'+head+'</div>'+mobRows(S.players.map((q,i)=>{const act=i===S.cur,v=act?S.visit:q.last||[],m=mp(q);
+    return {color:q.color,active:act,cls:'brow'+(S.ball===i?' ballown':''),big:'<span class="bgoal">'+gl(i)+'</span>'+(S.ball===i?'<span class="ballico">⚽</span>':''),bigCls:'bgl',dn:q.darts,name:q.name,
+     darts:v.map(d=>({l:d.label,rt:/TOR \d|TOR!/.test(d.note||'')?'TOR':({'GEHALTEN!':'Gehalten','TOR? ⚽':'Tor?','⚽ Ball!':'Ball'})[d.note]||(d.note||''),cls:d.cls||''})),
+     cells:[[q.goals,'Tore'],Match.on?[m?m.legs:0,'Legs']:[pq(q),'Besitz']],
+     sum:'<span class="bst">'+stat(i)+'</span>',
+     avg:Match.on?[[pq(q),'Besitz'],S2?[m?m.sets:0,'Sets']:[q.shots,'Schüsse']]:[[q.shots,'Schüsse'],S.o.parry?[q.saves,'Paraden']:[q.wins,'Gewinne']]}}))}
   else{mobMode(0);$('pStrip').classList.remove('hidden');$('pStrip').innerHTML=S.players.map((q,i)=>stripTile(q,i===S.cur,q.goals+(S.ball===i?' <span class="ballico">⚽</span>':''),'Tor '+gl(i)+' · '+pq(q),S.ball===i?' ballown':'')).join('');
    $('stage').innerHTML='<div class="ng">'+head+'<div class="tb-box">'+board+'</div></div>'}
-  $('gMsg').innerHTML='<b style="color:'+p.color+'">'+esc(p.name)+' ist dran</b><span>'+t.txt+'</span>';
+  $('gMsg').innerHTML=mb?'':'<b style="color:'+p.color+'">'+esc(p.name)+' ist dran</b><span>'+t.txt+'</span>';
   $('visit').innerHTML=visitHTML(S.visit.map(d=>({label:d.label,sub:d.note,cls:d.cls})),S.hold);
   mobVis(S.players.map((q,i)=>i===S.cur?S.visit:q.last||[]),d=>({label:d.label,sub:d.note,cls:d.cls}),S.hold,S.cur)};
  return self})();
