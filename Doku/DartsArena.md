@@ -42,7 +42,9 @@ dartsarena (GitHub)
 │  ├─ DartsArena.md                  diese Dokumentation
 │  └─ comands.txt                    Mos Notizen (Linux-Befehle pgrep/pkill)
 ├─ pwa\                              Handy-App: Manifest, Service Worker, Icons, build.py
-├─ .github\workflows\handy-app.yml   baut + veröffentlicht die Handy-App bei jeder Änderung
+├─ android-app\                      Android-App (APK): Capacitor-Einstellungen, prepare.py, Schlüssel, VERSION
+├─ .github\workflows\handy-app.yml   baut + veröffentlicht die Handy-App bei jeder Änderung (+ Inhalte für die Android-App)
+├─ .github\workflows\android-app.yml baut die Android-App (APK) bei Änderungen an android-app\
 └─ CLAUDE.md                         technische Notizen für Claude
 ```
 
@@ -62,7 +64,8 @@ Warum so: oben liegt nur, was man doppelklickt. `App` enthält nur, was der Serv
 | `Autostart\autostart-entfernen.sh` | Linux: entfernt .desktop-Eintrag, systemd-Dienst und crontab-Eintrag |
 | `darts-starten-sync.sh` / `Darts-Starten-Sync.bat` | Start mit **Auto-Update von GitHub** für den Dart-PC (siehe 3.3). Parameter `ohne-monitor` (kein Browser). Geholter Stand (Commit) in `.version` |
 | `darts-starten-sync-ohne-monitor.sh` / `Darts-Starten-Sync-ohne-Monitor.bat` | Doppelklick-Variante: **ohne Monitor + Auto-Update** (ruft das Sync-Skript mit `ohne-monitor` auf; wird beim Update nicht überschrieben) |
-| `pwa\build.py` | Baut aus `App\DartsArena.html` die Handy-App (siehe 3.5) |
+| `pwa\build.py` | Baut aus `App\DartsArena.html` die Handy-App (siehe 3.5), mit `--apk` die Fassung für die Android-App (3.6) |
+| `android-app\` | Android-App (siehe 3.6): `capacitor.config.json`, `package.json`, `prepare.py` (passt das erzeugte Android-Projekt an), `debug.keystore` (fester Signier-Schlüssel, damit Updates sich über die alte App installieren lassen), `VERSION` (App-Version, nur bei Änderungen an der Hülle erhöhen) |
 | `Doku\DartsArena.md` | Diese Dokumentation |
 | `Doku\comands.txt` | Notizzettel von Mo (wird nicht von der App benutzt) |
 
@@ -117,6 +120,15 @@ Seit 18.12.2026 ist jede Änderung ein **Git-Commit** im Repo – alte Stände h
 - **Startseite der Handy-App:** oben „Manuell“, darunter die Gruppe „Autodarts“ (Kachel + aufklappbare PC-Einstellung + „PC-Adresse ändern“).
 - **Autodarts über den PC:** Kachel „Autodarts“ = zum PC wechseln (`http://<PC>:<Port>/`, Standard-Port 8780). Die PC-Adresse wird beim ersten Tipp abgefragt – per **„📷 QR-Code vom PC scannen“** (QR-Code aus „Auf Handy / Tablet öffnen“ am PC; Kamera über `BarcodeDetector`, sonst `pwa/jsqr.js` = jsQR 1.4.0, Apache-2.0, nur bei Bedarf geladen) oder von Hand – und auf dem Gerät gemerkt (`darts.pcAddr` = {host, port}), danach reicht ein Tipp; „🖥️ PC-Adresse ändern“ darunter. Die Kästen „Autodarts-Verbindung“ und „Auf Handy / Tablet öffnen“ sind in der Handy-App ausgeblendet. Die Handy-App selbst kann den PC nicht direkt abfragen (HTTPS-Seite → kein Zugriff auf http im WLAN), deshalb wird zur PC-Seite gewechselt; auf Android öffnet sie sich als Browser-Fenster über der App, Zurück führt zur App.
 - „Manuell“ spielt direkt auf dem Gerät, auch ohne PC und Internet.
+
+### 3.6 Android-App (APK, mit direkter Autodarts-Verbindung)
+- **Download:** https://github.com/captainkeksxx/dartsarena/releases/download/android-app/DartsArena.apk – auf dem Handy öffnen, Installation aus dieser Quelle einmal erlauben. Kein Play Store. Eigenständige App „DartsArena“ (`de.captainkeksxx.dartsarena`), läuft neben der Handy-App (PWA).
+- **Warum:** Die Handy-App (PWA) ist eine https-Seite und darf deshalb den PC im WLAN (http) nicht abfragen. Die Android-App zeigt dieselbe Seite aus der App heraus unter `http://localhost` (Capacitor, `androidScheme: http`, Cleartext erlaubt) und darf den PC direkt abfragen.
+- **Autodarts:** gleiche Startseite wie die Handy-App (PC-Adresse per QR-Code oder von Hand, `darts.pcAddr`), aber **kein Seitenwechsel**: die Kachel setzt die Autodarts-Adresse `adUrl = http://<PC>:<Port>` und geht ins Spielmenü. Würfe kommen über `darts_server.py` am PC (WebSocket `/api/events`, Rückfall `/api/state`). Der Server erlaubt dafür andere Herkünfte (CORS: `Access-Control-Allow-Origin: *` für `/api/*`, `/info.json`, `/sync`, Vorabfrage `OPTIONS`). Am Dart-PC muss also der aktuelle Server laufen (holt sich das Auto-Update selbst; Windows nach Neustart der Startdatei).
+- **Manuell:** offline auf dem Gerät wie die Handy-App. Bildschirm bleibt an, solange die App vorne ist. Spiegelung aus.
+- **Updates der Inhalte ohne neue APK:** Der Pages-Workflow legt bei jeder Änderung `https://captainkeksxx.github.io/dartsarena/apk/version.json` + `bundle-<Commit>.zip` ab (`build.py --apk`). Die App prüft beim Start, beim Zurückkehren und alle 10 Minuten, lädt neue Inhalte im Hintergrund (Plugin `@capawesome/capacitor-live-update`, `downloadBundle` → `setNextBundle`) und lädt neu, sobald kein Spiel läuft. Startet ein neuer Stand nicht (kein `ready()` in 15 s), springt die App von selbst zum mitgelieferten Stand zurück.
+- **Neue APK nötig** nur bei Änderungen an der Hülle (`android-app/`, Plugins, Rechte): dann `android-app/VERSION` erhöhen. Der Workflow `android-app.yml` baut die APK (Node 24, Java 21, `npx cap add android`, `prepare.py`, Gradle `assembleDebug`, signiert mit `android-app/debug.keystore`) und ersetzt sie im Release `android-app`. Die App zeigt dann „📲 Neue App-Version – Laden“.
+- Fehlersuche: die App ist eine Debug-Fassung → am PC in Chrome `chrome://inspect` (Handy per USB) zeigt Konsole und Netzwerk.
 
 ---
 
@@ -369,6 +381,7 @@ Ausführliche technische Einträge: `CLAUDE (2).md`.
 | 19.12.2026 | **Autodarts am Handy (Handy: Ja): Würfe korrigieren** – in allen Spielen mit Handy-Zeilen (`.mr.act .mr-d`) bekommen die geworfenen Darts `data-slot` (Hülle um `renderShell`, ✎-Symbol) → Antippen öffnet das Korrektur-Fenster wie im großen Autodarts-Layout. Spiele mit Spielerleiste (`.pdv`) hatten das schon. | Commit |
 | 19.12.2026 | **Menü am Handy bei „Handy: Nein“** (Mo): gleiche Reihenfolge wie bei „Handy: Ja“ – Spieler → Reihenfolge → Effekte → Spiel (Kacheln) → Spiel-Optionen → Sets & Legs → Start. Nur CSS (≤ 900 px, `body:not(.mob)`: `.setup-grid` als Flex-Spalte, Spalten `display:contents`, `order`). Rechner ≥ 901 px und „Handy: Ja“ unverändert. | Commit |
 | 19.12.2026 | **Ohne Monitor mit Auto-Update** (Mo): neue Startdateien `darts-starten-sync-ohne-monitor.sh` und `Darts-Starten-Sync-ohne-Monitor.bat` (= Sync-Skript mit `ohne-monitor`): kein Browser, holt vor dem Start und alle 2 Minuten den neuesten Stand. | Commit |
+| 19.12.2026 | **Android-App (APK)** (Mo): eigene App für Android (Capacitor-Hülle, `android-app/`, Workflow `android-app.yml`, Download im Release `android-app`). Autodarts ohne Seitenwechsel direkt über die PC-Adresse (`adUrl`), Inhalte aktualisieren sich selbst (Live-Update über GitHub Pages `/apk/`), Bildschirm bleibt an. Server: CORS für `/api/*`, `/info.json`, `/sync` + `OPTIONS`. Siehe 3.6. | Commit |
 | 19.12.2026 | **Korrektur eine Runde lang** (Mo, überall: Autodarts PC/Handy, manuell PC/Handy): leeres Feld des Werfers antippen = Dart nachtragen (auch vor dem 1. Dart); die letzte Aufnahme jedes anderen Spielers bleibt antippbar (✎), bis dieser Spieler wieder dran ist. Korrektur spult den Verlauf bis zu diesem Dart zurück, ersetzt ihn und wendet alles Spätere neu an (`Past.list/mark/replace`, Verlaufseinträge merken den Spieler `pn/pc`). Manuell am Rechner zeigt die Leiste dafür die letzte Aufnahme klein an. Nicht bei Dartfell (Kategorie-Wahl). | Commit |
 
 ---
