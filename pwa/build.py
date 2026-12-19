@@ -15,7 +15,7 @@ Die Original-HTML bleibt unverändert. In der Kopie:
   - Spiegelung aus (gibt es nur mit darts_server.py am PC)
   - Update-Prüfung und Handy-Adresse auf den Unterordner von GitHub Pages angepasst
   - Handy-Zurücktaste = Seite zurück, kein erzwungenes Vollbild in der installierten App
-  - Startseite: Autodarts = zum PC wechseln (PC-Adresse wird auf dem Gerät gemerkt), Manuell = hier auf dem Gerät
+  - Seitenmenü (☰): Kasten „PC mit DartsArena“ (Adresse/QR-Scan); Autodarts = zum PC wechseln (Adresse wird gemerkt), Manuell = hier auf dem Gerät
 """
 import shutil, sys, os, json
 
@@ -34,79 +34,61 @@ HEAD = ('<link rel="manifest" href="manifest.webmanifest">\n'
 
 
 PCLINK = """<style>
-#inputSw{align-items:start}
-#inputSw .pcbox b{font:inherit;font-weight:800;letter-spacing:0;display:inline;color:var(--text)}
-.adgrp{display:flex;flex-direction:column;min-width:0}
-.adgrp>button{width:100%}
-.adgrp.open>button{border-bottom-left-radius:0;border-bottom-right-radius:0;border-bottom-color:transparent}
-.pcbox{background:var(--glass);border:1px solid var(--line2);border-top:0;border-radius:0 0 24px 24px;padding:4px 16px 16px;margin:0}
-.adgrp .pcchg{align-self:center;margin:8px 0 0;font-size:.85rem}
-#inputSw .pcbox button,#inputSw .adgrp .pcchg{display:inline-flex;justify-content:center;align-items:center;gap:6px;text-align:center;border-radius:14px;padding:13px 14px;font-weight:800;border:0;background:var(--grad);color:#05211b}
-#inputSw .pcbox button.secondary{background:var(--glass2);color:var(--text);border:1px solid var(--line2)}
-#inputSw .adgrp .pcchg{background:none;color:var(--muted);padding:6px 8px;font-weight:700}
-#inputSw .pcbox button.pcscan{width:100%;margin-top:10px}
+#pcBox .pc-now{font-weight:700;color:var(--muted);font-size:.85rem;margin:-2px 0 6px}
+#pcBox .pc-now b{color:var(--acc,#3fb68b)}
+#pcBox button{width:100%;margin-top:8px}
+#pcBox .row{display:flex;gap:6px;align-items:center;margin-top:8px}
+#pcBox input{min-width:0}
+#pcBox .pc-host{flex:3}#pcBox .pc-port{flex:1;min-width:72px;max-width:92px}
+#pcBox .pc-err{color:#ff8a80;font-weight:700}
+#pcBox.need{border-color:#ff8a80}
 .qrscan{position:fixed;inset:0;z-index:300;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .qrscan video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .qrscan .qrf{position:relative;width:min(70vw,70vh);aspect-ratio:1;border:3px solid #3fe0b4;border-radius:22px;box-shadow:0 0 0 100vmax rgba(0,0,0,.45)}
 .qrscan p{position:relative;color:#fff;font-weight:700;text-align:center;margin:18px 20px 14px;text-shadow:0 1px 4px #000}
 .qrscan button{position:relative}
-.pcbox h3{margin:0 0 4px;font-size:1rem}
-.pcbox .row{display:flex;gap:8px;align-items:center;margin-top:8px}
-.pcbox input{min-width:0}
-.pcbox .pc-host{flex:3}.pcbox .pc-port{flex:1;max-width:90px}
-.pcbox .help{margin-top:8px}
-.startpick button.pcset small b{color:var(--acc,#3fb68b);font-size:inherit;font-family:inherit}
 </style>
 <script>
-// Handy-App: Autodarts läuft über den PC → PC-Adresse merken und dorthin wechseln
+// Handy-App: Autodarts läuft über den PC → Seitenmenü bekommt den Kasten „PC mit DartsArena“ (Adresse, QR-Scan).
+// Handy-App (Pages): „Autodarts“ wechselt zur PC-Seite. Android-App: Würfe direkt vom PC-Server (adUrl), bleibt hier.
 (function(){
- const K='darts.pcAddr';
+ const K='darts.pcAddr',APK=!!window.DA_APK,$i=id=>document.getElementById(id);
  const get=()=>{try{return JSON.parse(localStorage.getItem(K)||'null')}catch(e){return null}};
  const url=a=>'http://'+a.host+':'+(a.port||8780)+'/?app=1';
- ['adBox','shareBox'].forEach(id=>{const e=document.getElementById(id);if(e)e.style.display='none'});
- const sw=document.getElementById('inputSw');if(!sw)return;
+ ['adBox','shareBox','mirrorBox'].forEach(id=>{const e=$i(id);if(e)e.style.display='none'});
+ const sw=$i('inputSw'),sec=$i('inputSec');if(!sw||!sec)return;
  const bA=sw.querySelector('[data-v="autodarts"]'),bM=sw.querySelector('[data-v="manual"]');
- bM.querySelector('small').textContent='Tastenfeld direkt auf diesem Gerät – geht auch ohne PC und Internet';
- const box=document.createElement('div');box.className='pcbox hidden';box.id='pcBox';
- box.innerHTML='<h3>🖥️ PC mit DartsArena</h3><div class="help">Am PC auf der Startseite „📱 Auf Handy / Tablet öffnen“ aufklappen – dort stehen QR-Code und Adresse, z. B. <b>192.168.178.20</b>.</div>'+
-  '<button type="button" class="pcscan" id="pcScan">📷 QR-Code vom PC scannen</button><div class="help" style="text-align:center">oder von Hand eintragen:</div>'+
-  '<div class="row"><input class="pc-host" id="pcHost" placeholder="192.168.178.20" inputmode="url" autocapitalize="off" spellcheck="false" autocomplete="off"><span>:</span><input class="pc-port" id="pcPort" placeholder="8780" inputmode="numeric"></div>'+
-  '<div class="row"><button class="secondary" id="pcCancel" style="flex:1">Abbrechen</button><button id="pcGo" style="flex:2">Speichern &amp; verbinden</button></div>'+
-  '<div class="help">Am PC muss DartsArena laufen (Darts-Starten-Sync.bat bzw. Autostart). Handy/Tablet im selben WLAN.</div>';
- sw.insertBefore(bM,bA);
- const grp=document.createElement('div');grp.className='adgrp';sw.insertBefore(grp,bA);grp.appendChild(bA);grp.appendChild(box);
- const ad=document.createElement('button');ad.type='button';ad.className='ghost pcchg';ad.textContent='🖥️ PC-Adresse ändern';ad.onclick=edit;
- grp.appendChild(ad);
- function label(){const a=get();bA.classList.toggle('pcset',!!a);
-  bA.querySelector('b').textContent='Autodarts';
-  bA.querySelector('small').innerHTML=a?'Über deinen PC <b>'+a.host+(a.port&&a.port!=8780?':'+a.port:'')+'</b>':'Über deinen PC im WLAN – Adresse einmal eintragen';
-  ad.style.display=a&&box.classList.contains('hidden')?'':'none'}
- function edit(){const a=get()||{};document.getElementById('pcHost').value=a.host||'';document.getElementById('pcPort').value=a.port&&a.port!=8780?a.port:'';box.classList.remove('hidden');grp.classList.add('open');label()}
- const APK=!!window.DA_APK,orig=bA.onclick;
- // Android-App: kein Seitenwechsel – Würfe direkt vom PC-Server holen (adUrl), dann normal ins Spielmenü
+ bA.querySelector('small').textContent='über den PC';
+ const box=document.createElement('div');box.className='sn-sec';box.id='pcBox';
+ box.innerHTML='<div class="sn-h">🖥️ PC mit DartsArena</div><div class="pc-now" id="pcNow"></div>'+
+  '<button type="button" class="pcscan" id="pcScan">📷 QR-Code vom PC scannen</button>'+
+  '<div class="row"><input class="pc-host" id="pcHost" placeholder="192.168.178.20" inputmode="url" autocapitalize="off" spellcheck="false" autocomplete="off" aria-label="IP-Adresse"><span>:</span><input class="pc-port" id="pcPort" placeholder="8780" inputmode="numeric" aria-label="Port"></div>'+
+  '<button type="button" class="secondary" id="pcGo">Speichern &amp; verbinden</button><div class="help pc-err" id="pcErr" hidden></div>'+
+  '<div class="help">Am PC im Spielmenü oben links ☰ antippen – unter „📲 Auf Handy / Tablet öffnen“ stehen QR-Code und Adresse. Am PC muss DartsArena laufen (Darts-Starten-Sync.bat bzw. Autostart), Handy/Tablet im selben WLAN.</div>';
+ sec.after(box);
+ const err=t=>{const e=$i('pcErr');e.hidden=!t;e.textContent=t?'⚠️ '+t:'';box.classList.toggle('need',!!t)};
+ function label(){const a=get();
+  $i('pcNow').innerHTML=a?'Gespeichert: <b>'+a.host+(a.port&&a.port!=8780?':'+a.port:'')+'</b>'+(APK&&inputMode==='autodarts'?' · verbunden':''):'Noch keine PC-Adresse – einmal scannen oder eintragen.';
+  if(a&&document.activeElement!==$i('pcHost')&&document.activeElement!==$i('pcPort')){$i('pcHost').value=a.host;$i('pcPort').value=a.port&&a.port!=8780?a.port:''}}
+ const orig=bA.onclick;
  // Android-App: vorher kurz prüfen, ob der PC antwortet – sonst Fehler im Kasten statt stummem „nicht erreichbar“ im Spiel
- async function go(a){if(!APK){location.href=url(a);return}
-  const u='http://'+a.host+':'+(a.port||8780),sm=bA.querySelector('small'),old=sm.innerHTML;
-  sm.textContent='Verbinde mit '+a.host+' …';let err='';
+ async function go(a){err('');if(!APK){location.href=url(a);return}
+  const u='http://'+a.host+':'+(a.port||8780),sm=bA.querySelector('small');
+  sm.textContent='verbinde …';let e='';
   const t=async(opt)=>{const c=new AbortController(),tm=setTimeout(()=>c.abort(),4000);try{return await fetch(u+'/api/state',{cache:'no-store',signal:c.signal,...opt})}finally{clearTimeout(tm)}};
-  try{const r=await t({});if(r.status===502)err='PC antwortet, aber Autodarts (Board Manager) dort nicht.'}
-  catch(e){try{await t({mode:'no-cors'});err='PC antwortet, aber der Server dort ist zu alt. Am Dart-PC die Startdatei mit Auto-Update (…-sync…) neu starten.'}
-   catch(e2){err='PC '+a.host+':'+(a.port||8780)+' nicht erreichbar. Läuft DartsArena am PC, gleiches WLAN, Adresse richtig? Android: App-Info → Berechtigungen → „Geräte in der Nähe“ erlauben. ('+(e2&&e2.message||e2)+')'}}
-  sm.innerHTML=old;
-  if(err){edit();let el=document.getElementById('pcErr');if(!el){el=document.createElement('div');el.id='pcErr';el.className='help';el.style.cssText='color:#ff8a80;font-weight:700';box.insertBefore(el,box.children[1])}el.textContent='⚠️ '+err;return}
-  const el=document.getElementById('pcErr');if(el)el.remove();
-  $('adUrl').value=u;store.set('adUrl',u);AD.url=null;orig.call(bA)}
- bA.onclick=()=>{const a=get();if(a)go(a);else edit()};
- let lp=null;bA.addEventListener('pointerdown',()=>{lp=setTimeout(()=>{lp='x';edit()},650)});
- ['pointerup','pointerleave','pointercancel'].forEach(t=>bA.addEventListener(t,()=>{if(lp&&lp!=='x')clearTimeout(lp)}));
- bA.addEventListener('click',e=>{if(lp==='x'){lp=null;e.stopImmediatePropagation();e.preventDefault()}},true);
- document.getElementById('pcCancel').onclick=()=>{box.classList.add('hidden');grp.classList.remove('open');label()};
- document.getElementById('pcGo').onclick=()=>{
-  let h=document.getElementById('pcHost').value.trim().replace(/^[a-z]+:\\/\\//i,'').replace(/\\/.*$/,''),pt=document.getElementById('pcPort').value.trim();
+  try{const r=await t({});if(r.status===502)e='PC antwortet, aber Autodarts (Board Manager) dort nicht.'}
+  catch(x){try{await t({mode:'no-cors'});e='PC antwortet, aber der Server dort ist zu alt. Am Dart-PC die Startdatei mit Auto-Update (…-sync…) neu starten.'}
+   catch(x2){e='PC '+a.host+':'+(a.port||8780)+' nicht erreichbar. Läuft DartsArena am PC, gleiches WLAN, Adresse richtig? Android: App-Info → Berechtigungen → „Geräte in der Nähe“ erlauben. ('+(x2&&x2.message||x2)+')'}}
+  sm.textContent='über den PC';
+  if(e){err(e);if(inputMode==='autodarts')bM.click();label();return}
+  $('adUrl').value=u;store.set('adUrl',u);AD.url=null;orig.call(bA);label()}
+ bA.onclick=()=>{const a=get();if(a)go(a);else{err('Erst die PC-Adresse scannen oder eintragen.');$i('pcHost').focus()}};
+ $i('pcGo').onclick=()=>{
+  let h=$i('pcHost').value.trim().replace(/^[a-z]+:\\/\\//i,'').replace(/\\/.*$/,''),pt=$i('pcPort').value.trim();
   const m=h.match(/^(.*):(\\d+)$/);if(m){h=m[1];pt=pt||m[2]}
-  if(!h){document.getElementById('pcHost').focus();return}
+  if(!h){$i('pcHost').focus();return}
   connect(h,pt)};
- function connect(h,pt){const a={host:h,port:+pt||8780};localStorage.setItem(K,JSON.stringify(a));box.classList.add('hidden');grp.classList.remove('open');label();go(a)}
+ function connect(h,pt){const a={host:h,port:+pt||8780};localStorage.setItem(K,JSON.stringify(a));label();go(a)}
  // QR-Code scannen: eingebauter BarcodeDetector (Android/Chrome), sonst jsqr.js (z. B. iPad)
  function parse(t){t=(t||'').trim();try{const u=new URL(t);if(/^https?:$/.test(u.protocol)&&u.hostname)return {h:u.hostname,p:u.port||(u.protocol==='http:'?'80':'443')}}catch(e){}
   const m=t.match(/^([\\w.-]+)(?::(\\d+))?\\/?$/);return m?{h:m[1],p:m[2]||''}:null}
@@ -127,12 +109,15 @@ PCLINK = """<style>
     if(det){const r=await det.detect(v);if(r.length)txt=r[0].rawValue}
     else{const w=v.videoWidth,h=v.videoHeight,k=Math.min(1,640/Math.max(w,h));cv.width=w*k|0;cv.height=h*k|0;const c=cv.getContext('2d',{willReadFrequently:true});c.drawImage(v,0,0,cv.width,cv.height);
      const r=jsQR(c.getImageData(0,0,cv.width,cv.height).data,cv.width,cv.height,{inversionAttempts:'dontInvert'});if(r)txt=r.data}}}catch(e){}
-   if(txt){const a=parse(txt);if(a){stop();if(navigator.vibrate)navigator.vibrate(60);document.getElementById('pcHost').value=a.h;document.getElementById('pcPort').value=a.p&&a.p!=='8780'?a.p:'';connect(a.h,a.p);return}
-    msg.textContent='Das ist kein DartsArena-QR-Code. Bitte den Code von der PC-Startseite scannen.'}
+   if(txt){const a=parse(txt);if(a){stop();if(navigator.vibrate)navigator.vibrate(60);$i('pcHost').value=a.h;$i('pcPort').value=a.p&&a.p!=='8780'?a.p:'';connect(a.h,a.p);return}
+    msg.textContent='Das ist kein DartsArena-QR-Code. Bitte den Code vom PC (☰ → Auf Handy / Tablet öffnen) scannen.'}
    await new Promise(r=>setTimeout(r,200));
   }
  }
- document.getElementById('pcScan').onclick=scan;
+ $i('pcScan').onclick=scan;
+ // Handy-App (Pages): hier gibt es kein Autodarts – das läuft auf der PC-Seite
+ if(!APK&&inputMode==='autodarts')bM.click();
+ bM.addEventListener('click',label);
  label();
 })();
 </script>
@@ -190,11 +175,11 @@ APKUPD = r"""<style>
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')check()});
  setTimeout(check,1500);setInterval(check,10*60000);
 })();
-// Android-App: Zurücktaste auf der Startseite (ohne offenes Fenster) beendet die App, sonst wie gehabt eine Seite zurück
+// Android-App: Zurücktaste im Spielmenü (ohne offenes Fenster/Seitenmenü) beendet die App, sonst wie gehabt eine Seite zurück
 (function(){
  const C=window.Capacitor;if(!C||!C.addListener||!C.nativeCallback)return;
  const vis=id=>{const e=document.getElementById(id);return e&&!e.classList.contains('hidden')};
- const root=()=>!['scrGame','scrFinished','scrSetup'].some(vis)&&!document.querySelector('.dialog:not(.hidden),.qrscan')&&!vis('sheet');
+ const root=()=>(window.daAtRoot?window.daAtRoot():!['scrGame','scrFinished'].some(vis))&&!document.querySelector('.dialog:not(.hidden),.qrscan')&&!vis('sheet');
  C.addListener('App','backButton',d=>{
   const q=document.querySelector('.qrscan');if(q){const b=q.querySelector('button');if(b)b.click();return}
   if(root()){C.nativeCallback('App','exitApp',{});return}
