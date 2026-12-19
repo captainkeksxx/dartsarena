@@ -130,6 +130,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return self.info()
         if self.path.split("?")[0] == "/sync":
             return self.sync_get()
+        if self.path.split("?")[0] == "/pc-sw.js":
+            return self.old_sw()
         if not self.map_index():
             return
         return super().do_GET()
@@ -162,6 +164,15 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if not self.path.startswith(("/api/", "/sync")):
             self.send_header("Cache-Control", "no-store")
         super().end_headers()
+
+    # ---------- Altlast: Service Worker der verworfenen „DartsArena PC“-App entfernt sich selbst ----------
+    def old_sw(self):
+        data = b"self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',()=>self.registration.unregister());\n"
+        self.send_response(200)
+        self.send_header("Content-Type", "text/javascript")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
 
     # ---------- Infos für die Seite (Handy-Adresse) ----------
     def info(self):
