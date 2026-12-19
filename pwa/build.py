@@ -190,13 +190,6 @@ APKUPD = r"""<style>
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')check()});
  setTimeout(check,1500);setInterval(check,10*60000);
 })();
-// Android-App: Knopf „Autodarts-Webseite“ unter der Autodarts-Kachel → https://play.autodarts.io
-// Externe Adresse: Capacitor gibt sie an Android weiter (öffnet die installierte Autodarts-App, sonst den Browser)
-(function(){
- const g=document.querySelector('#inputSw .adgrp');if(!g)return;
- const b=document.createElement('button');b.type='button';b.className='ghost pcchg adweb';b.textContent='🌐 Autodarts-Webseite (play.autodarts.io)';
- b.onclick=()=>{location.href='https://play.autodarts.io/'};g.appendChild(b);
-})();
 // Android-App: Zurücktaste auf der Startseite (ohne offenes Fenster) beendet die App, sonst wie gehabt eine Seite zurück
 (function(){
  const C=window.Capacitor;if(!C||!C.addListener||!C.nativeCallback)return;
