@@ -2458,7 +2458,10 @@ function renderRoster(){
  });
  if(botOpen===-1)el.append(botPicker(-1));
  $('addPlayer').disabled=roster.length>=20;$('addBot').disabled=roster.length>=20;$('addBot').classList.toggle('on',botOpen===-1);
+ // Spielerzahl geändert → Spielauswahl neu prüfen (z. B. Boccia/Killer erst ab 2 Spielern)
+ if(roster.length!==rosterN){rosterN=roster.length;validateMode()}
 }
+let rosterN=roster.length;
 $('addBot').onclick=()=>{botOpen=botOpen===-1?-2:-1;colorOpen=-1;renderRoster()};
 $('addPlayer').onclick=()=>{roster.push('Spieler '+(roster.length+1));pcolors.push(null);pbots.push(null);saveRoster();renderRoster();const ins=$('plist').querySelectorAll('.prow input');ins[ins.length-1].select()};
 renderRoster();
