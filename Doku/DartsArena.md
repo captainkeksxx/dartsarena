@@ -111,7 +111,7 @@ Seit 18.12.2026 ist jede Änderung ein **Git-Commit** im Repo – alte Stände h
 ### 3.5 Handy-App (ohne PC, nur manuelle Eingabe)
 - Adresse: **https://captainkeksxx.github.io/dartsarena/** – in Chrome (Android) Menü ⋮ → „App installieren“; iPad: Safari → Teilen → „Zum Home-Bildschirm“. Name „DartsArena“.
 - Läuft nach dem ersten Öffnen **offline** (Service Worker `pwa/sw.js`: immer zuerst Netz, ohne Netz aus dem Speicher). Spieler/Einstellungen bleiben auf dem Handy (`localStorage`).
-- Wird von GitHub Actions bei jeder Änderung an `App/DartsArena.html` oder `pwa/` neu gebaut (`pwa/build.py`): Manifest + Service Worker, Spiegelung aus (gibt es nur mit `darts_server.py`), Update-Prüfung/Handy-Adresse relativ zum Unterordner, **Handy-Zurücktaste = Seite zurück** (Fenster schließen → im Spiel „Spiel beenden?“ → Endscreen → Spielauswahl → Start → App schließen), kein erzwungenes Vollbild in der installierten App.
+- Wird von GitHub Actions bei jeder Änderung an `App/DartsArena.html` oder `pwa/` neu gebaut (`pwa/build.py`): Manifest + Service Worker, Spiegelung aus (gibt es nur mit `darts_server.py`), Update-Prüfung/Handy-Adresse relativ zum Unterordner, Handy-Zurücktaste und kein Vollbild gelten jetzt für alle Fassungen (siehe Verlauf 19.12.).
 - **Startseite der Handy-App:** oben „Manuell“, darunter die Gruppe „Autodarts“ (Kachel + aufklappbare PC-Einstellung + „PC-Adresse ändern“).
 - **Autodarts über den PC:** Kachel „Autodarts“ = zum PC wechseln (`http://<PC>:<Port>/`, Standard-Port 8780). Die PC-Adresse wird beim ersten Tipp abgefragt – per **„📷 QR-Code vom PC scannen“** (QR-Code aus „Auf Handy / Tablet öffnen“ am PC; Kamera über `BarcodeDetector`, sonst `pwa/jsqr.js` = jsQR 1.4.0, Apache-2.0, nur bei Bedarf geladen) oder von Hand – und auf dem Gerät gemerkt (`darts.pcAddr` = {host, port}), danach reicht ein Tipp; „🖥️ PC-Adresse ändern“ darunter. Die Kästen „Autodarts-Verbindung“ und „Auf Handy / Tablet öffnen“ sind in der Handy-App ausgeblendet. Die Handy-App selbst kann den PC nicht direkt abfragen (HTTPS-Seite → kein Zugriff auf http im WLAN), deshalb wird zur PC-Seite gewechselt; auf Android öffnet sie sich als Browser-Fenster über der App, Zurück führt zur App.
 - „Manuell“ spielt direkt auf dem Gerät, auch ohne PC und Internet.
@@ -352,7 +352,7 @@ Ausführliche technische Einträge: `CLAUDE (2).md`.
 | 18.12.2026 | **Shanghai am Handy: Ziel oben** (Mo): Die Handy-Zeilenansicht bekommt wie Doppel-Duell den Kopf `.ng.mhead` über den Spielerzeilen: Ziel · Runde x/y groß in Gelb (🀄 bei Shanghai), Danach (nächste 3 Zahlen), Punkte + Aufnahme. S/D/T-Kasten dort ausgeblendet (steht in den Zeilen). |
 | 19.12.2026 | **Menü: Spielerzahl prüft Spielauswahl neu** (Mo): Spieler hinzufügen/löschen (auch Bot) ruft jetzt `validateMode()` auf (`renderRoster`, nur wenn sich die Zahl ändert, `rosterN`). Vorher blieb z. B. Boccia mit 1 → 2 Spielern gesperrt, bis man das Spiel neu antippte; betraf auch Killer, Darts-Ball, Higher & Lower „Vorlegen“. |
 | 19.12.2026 | **Startseite: Manuell oben, Autodarts darunter** (Mo) – am PC wie in der Handy-App. | Commit |
-
+| 19.12.2026 | **Zurücktaste überall, kein Vollbild aus der Handy-App** (Mo): Handy-Zurücktaste = Seite zurück jetzt in der normalen HTML (auch PC-Seite auf dem Handy, Spiegelung): Fenster zu → im Spiel „Spiel beenden?“ → Endscreen → Spielauswahl → Start → Seite verlassen. Kein erzwungenes Vollbild in der installierten App und wenn die PC-Seite aus der Handy-App geöffnet wird (`?app=1` → `sessionStorage darts.fromApp`, `noFull()`). | Commit |
 ---
 
 ## 9. Offene Ideen
