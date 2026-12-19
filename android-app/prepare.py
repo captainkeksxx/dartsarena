@@ -6,6 +6,7 @@
 Läuft im Workflow .github/workflows/android-app.yml nach `npx cap add android` und vor Gradle:
   - http im Heimnetz erlauben (usesCleartextTraffic) – die Seite fragt den PC (http://PC:8780) direkt ab
   - Kamera (QR-Code vom PC scannen), Bildschirm bleibt an (MainActivity)
+  - targetSdk 36 (Heimnetz ohne Extra-Berechtigung, s. u.)
   - Versionsnummer aus VERSION (versionCode), App-Symbol + Startbild aus pwa/icon-512.png
 """
 import os, re, sys
@@ -44,6 +45,16 @@ s = must(s, '<uses-permission android:name="android.permission.INTERNET" />',
          '    <uses-permission android:name="android.permission.CAMERA" />\n'
          '    <uses-feature android:name="android.hardware.camera" android:required="false" />', 'permissions')
 wr(mf, s)
+
+# ---------- targetSdk 36 ----------
+# Ab targetSdk 37 (Android 17) braucht Zugriff aufs Heimnetz die Laufzeit-Berechtigung ACCESS_LOCAL_NETWORK,
+# sonst laufen Verbindungen zum PC ins Leere (Timeout). Bis 36 ist er mit INTERNET automatisch erlaubt.
+vg = os.path.join(andr, 'variables.gradle')
+s = rd(vg)
+s, n = re.subn(r'targetSdkVersion = \d+', 'targetSdkVersion = 36', s)
+if not n:
+    sys.exit('prepare.py: targetSdkVersion nicht gefunden')
+wr(vg, s)
 
 # ---------- Version ----------
 ver = int(open(os.path.join(base, 'VERSION')).read().strip())
