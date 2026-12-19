@@ -3,3 +3,4 @@ _site/
 .version
 .version-app
 .sync.pid
+.browser/
