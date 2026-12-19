@@ -122,7 +122,7 @@ PC_APP = {"/pc.webmanifest": "manifest", "/pc-sw.js": "sw",
           "/pc-icon-192.png": "icon-192.png", "/pc-icon-512.png": "icon-512.png"}
 PC_MANIFEST = {
     "id": "/pc", "name": "DartsArena PC", "short_name": "DartsArena PC",
-    "start_url": "/?app=1", "scope": "/", "display": "standalone",
+    "start_url": "/?pcapp=1", "scope": "/", "display": "fullscreen",
     "background_color": "#06090f", "theme_color": "#06090f",
     "icons": [{"src": "/pc-icon-192.png", "sizes": "192x192", "type": "image/png"},
               {"src": "/pc-icon-512.png", "sizes": "512x512", "type": "image/png"},
