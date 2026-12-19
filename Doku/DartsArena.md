@@ -360,6 +360,7 @@ Ausführliche technische Einträge: `CLAUDE (2).md`.
 | 19.12.2026 | **Spiegelung: Autodarts-Gerät** – ein Browser am PC (localhost) gilt nur noch als „hört auf Autodarts“, solange sein Tab sichtbar ist. Ein vergessener/verdeckter Tab am PC blockiert sonst die Würfe auf Handy/Tablet. | Commit |
 | 19.12.2026 | **Start immer mit sichtbarem Fenster** (Mo): Windows-Autostart-Verknüpfung normal statt minimiert, Auto-Update-Prüfung läuft im selben Fenster (`start /b`, kein zweites „Darts Arena Sync“-Fenster), Fenstertitel „Fenster schliessen = beenden“, `Darts-Starten-Sync.bat` bricht ab, wenn 8780 schon belegt ist. Linux: `darts-starten.sh ohne-monitor` öffnet ebenfalls ein Terminal (wenn ein Desktop da ist), Autostart [2] = `.desktop` mit Terminal, systemd-Dienst jetzt [3]. Bestehender Autostart: einmal neu einrichten. | Commit |
 | 19.12.2026 | **Diagnose-Seite `App/diag.html`** (`http://<PC-IP>:8780/diag.html`): zeigt live `/api/state` (JSON, Anzahl Würfe) und die WebSocket-Nachrichten von `/api/events` über den Server – zum Prüfen, was der Board Manager liefert. | Commit |
+| 19.12.2026 | **Fehlersuche `#debug`**: Seite mit `#debug` am Ende der Adresse öffnen → Kasten unten links mit Autodarts-/Spiegel-Zustand des Geräts (hört zu?, WebSocket/HTTP, Board-Darts, übernommen, warte auf Takeout). | Commit |
 
 ---
 

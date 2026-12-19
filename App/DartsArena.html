@@ -6648,6 +6648,13 @@ GFX.help();
  check();setInterval(check,30000);})();
 </script>
 <script>
+// Fehlersuche: Adresse mit #debug öffnen → kleiner Kasten unten links mit dem Autodarts-/Spiegel-Zustand dieses Geräts
+if(/debug/.test(location.hash)){const box=document.createElement('pre');box.style.cssText='position:fixed;left:4px;bottom:4px;z-index:99999;margin:0;padding:6px 8px;background:rgba(0,0,0,.85);color:#7CFC9A;font:11px/1.35 monospace;border-radius:6px;pointer-events:none;max-width:96vw;white-space:pre-wrap';document.body.appendChild(box);
+ setInterval(()=>{let L='?';try{L=Sync.isLeader()}catch(e){}
+  box.textContent=['input='+inputMode+' spiel='+(Shell.game?'ja':'nein')+' scrGame='+!$('scrGame').classList.contains('hidden'),
+   'spiegel: an='+Sync.on+' gespiegelt='+(Sync.mirrored&&Sync.mirrored())+' ich-hoere='+L+' id='+Sync.id+' starter='+Shell.starter,
+   'AD: läuft='+AD.running+' verb='+AD.connected+' ws='+AD.wsOk+' wsWürfe='+AD.wsThrows+' http='+AD.httpOk+' url='+AD.url,
+   'AD: bm='+AD.bm+' status='+AD.status+' board='+AD.local.length+' übernommen='+AD.applied.length+' warteLeer='+AD.waitEmpty+' TO='+AD.to].join('\n')},700)}
 // Aus der Handy-App geöffnet (?app=1): Autodarts ist schon gewählt → direkt ins Spielmenü
 if(appStart&&$('scrStart')&&!$('scrStart').classList.contains('hidden')){const b=document.querySelector('#inputSw [data-v="autodarts"]');if(b)b.click()}
 // Handy-Zurücktaste = eine Seite zurück (Fenster zu → im Spiel „Spiel beenden?“ → Endscreen → Spielauswahl → Start → Seite verlassen)
