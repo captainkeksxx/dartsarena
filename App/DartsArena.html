@@ -1749,8 +1749,10 @@ body.man.mrows .msolo{flex:1 1 auto;min-height:0;display:flex;flex-direction:col
 .msolo .ms-d.good{border-color:rgba(76,227,138,.55);background:rgba(76,227,138,.10)}.msolo .ms-d.good b{color:#4ce38a}
 .msolo .ms-d.bad b{color:#ff8a96}.msolo .ms-d.meh b{color:#cfd8e2}.msolo .ms-d.meh{opacity:.75}
 .msolo .ms-d.sug{border-style:dashed;opacity:.6}.msolo .ms-d.sug b{font-style:italic;color:rgba(200,214,228,.7)}
-body.adm .mr.act .mr-d[data-slot]{cursor:pointer;position:relative}
-body.adm .mr.act .mr-d[data-slot]::after{content:"✎";position:absolute;top:2px;right:4px;font-size:.62rem;opacity:.6;font-family:system-ui}
+#scrGame .mr .mr-d[data-slot],#scrGame .past-fix{cursor:pointer;position:relative}
+#scrGame .past-fix::after{content:"✎";position:absolute;top:2px;right:4px;font-size:.62rem;opacity:.45;font-family:system-ui}
+#scrGame .pc .past-fix::after,#scrGame .sc .past-fix::after{top:.3em;right:.45em;font-size:max(11px,8cqh)}
+body .mr.act .mr-d[data-slot]::after{content:"✎";position:absolute;top:2px;right:4px;font-size:.62rem;opacity:.6;font-family:system-ui}
 /* Handy mit „📱 Handy: Nein“ (≤ 900 px, ohne body.mob): Reihenfolge wie bei „Handy: Ja“ –
    Spieler → Reihenfolge → Effekte → Spiel (Kacheln) → Spiel-Optionen → Sets & Legs → Start */
 @media(max-width:900px){
@@ -3081,13 +3083,13 @@ function shellThrow(n,m,inn,src='man',meta=null){
  if((src==='man'||/^ad:/.test(src))&&Bot.turn()){if(src==='man')toast('🤖 Der Bot ist dran','info');return false}
  if(!g.active())return false;
  const s=g.save();if(!g.throwDart(n,m,!!inn,meta))return false;
- Shell.hist.push({e:{k:'d',n,m,inn:!!inn,meta,src},s});GFX.dart(g,s,Shell.hist.length-1);
+ const pw=Past.cur();Shell.hist.push({e:{k:'d',n,m,inn:!!inn,meta,src,pn:pw&&pw.name,pc:pw&&pw.color},s});GFX.dart(g,s,Shell.hist.length-1);
  const am=/^(?:ad|adfix):(\d+)$/.exec(src);if(am)AD.applied[+am[1]]=true;
  afterChange();return true;
 }
 function shellNext(auto){
  const g=Shell.game;if(!g||!g.holding())return false;
- const s=g.save();g.next();Shell.hist.push({e:{k:'next',auto},s});
+ const pw=Past.cur(),s=g.save();g.next();Shell.hist.push({e:{k:'next',auto,pn:pw&&pw.name,pc:pw&&pw.color},s});
  afterChange();return true;
 }
 function popEntry(){const h=Shell.hist.pop();if(!h)return null;Shell.game.load(h.s);GFX.pop(Shell.hist.length);const am=h.e.k==='d'&&/^(?:ad|adfix):(\d+)$/.exec(h.e.src);if(am)AD.applied[+am[1]]=false;return h.e}
@@ -3141,8 +3143,9 @@ function updateAdBar(){
 }
 // Tippen auf eine Wurfkachel
 $('scrGame').addEventListener('click',e=>{
- const t=e.target.closest('[data-slot]');if(!t||!Shell.game)return;const slot=+t.dataset.slot,g=Shell.game;
- if(inputMode==='autodarts'){openSheet(slot);return}
+ const t=e.target.closest('[data-slot]');if(!t||!Shell.game)return;if(/^h\d+$/.test(t.dataset.slot)){openSheetPast(+t.dataset.slot.slice(1));return}
+ const slot=+t.dataset.slot,g=Shell.game;
+ if(inputMode==='autodarts'||t.classList.contains('mr-d')){openSheet(slot);return}
  if(slot<g.visitLen()){Shell.fix=Shell.fix===slot?null:slot;renderShell()}
 });
 $('gMenu').onclick=()=>{$('confirmEval').classList.toggle('hidden',!(Shell.game&&Shell.game.finishNow));$('confirmDialog').classList.remove('hidden')};
@@ -3368,12 +3371,14 @@ function syncMods(){const c=$('pad');
 
 /* ================= Korrektur-Fenster (Autodarts, Scolia-Stil) ================= */
 function openSheet(slot){const g=Shell.game;if(!g||(g.over()&&!Shell.waitFin))return;if(slot>=g.visitLen()&&g.holding())return;Shell.sheet={slot,step:'mult',m:1,inn:false};renderSheet();$('sheet').classList.remove('hidden')}
+function openSheetPast(hi){const g=Shell.game,e=Shell.hist[hi]&&Shell.hist[hi].e;if(!g||!e||e.k!=='d')return;const v=Past.list().find(x=>x.idx.includes(hi));if(!v)return;
+ Shell.sheet={slot:v.idx.indexOf(hi),hi,pn:v.name,step:'mult',m:1,inn:false};renderSheet();$('sheet').classList.remove('hidden')}
 function closeSheet(){Shell.sheet=null;$('sheet').classList.add('hidden')}
 $('sheetClose').onclick=closeSheet;$('sheet').onclick=e=>{if(e.target.id==='sheet')closeSheet()};
 function renderSheet(){
- const sh=Shell.sheet,g=Shell.game;if(!sh||!g)return;const len=g.visitLen(),exists=sh.slot<len,inner=g.padInner?g.padInner():false;
- $('sheetTitle').textContent='Dart '+(sh.slot+1)+(exists?' korrigieren':' eintragen');
- $('sheetSub').textContent=exists?'Bisher: '+g.visitLabel(sh.slot):'Manuell nachtragen';
+ const sh=Shell.sheet,g=Shell.game;if(!sh||!g)return;const past=sh.hi!=null,len=g.visitLen(),exists=past||sh.slot<len,inner=g.padInner?g.padInner():false;
+ $('sheetTitle').textContent='Dart '+(sh.slot+1)+(exists?' korrigieren':' eintragen')+(past?' · '+sh.pn:'');
+ $('sheetSub').textContent=past?(e=>'Letzte Aufnahme · bisher: '+(e?lbl(e.n,e.m):'–'))(Shell.hist[sh.hi]&&Shell.hist[sh.hi].e):exists?'Bisher: '+g.visitLabel(sh.slot):'Manuell nachtragen';
  const body=$('sheetBody');let h='';
  if(sh.step==='mult'){
   h+='<div class="sk-row">'+(inner?'<button class="sk-s" data-m="1" data-i="0">S<small> außen</small></button><button class="sk-s" data-m="1" data-i="1">S<small> innen</small></button>':'<button class="sk-s" data-m="1" data-i="0">S</button>')+
@@ -3390,10 +3395,10 @@ function renderSheet(){
  body.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{const [n,m]=b.dataset.f.split(',').map(Number);applySheet(n,m,false)});
  body.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>applySheet(+b.dataset.n,sh.m,sh.m===1&&sh.inn));
  const bk=$('skBack');if(bk)bk.onclick=()=>{sh.step='mult';renderSheet()};
- const dl=$('skDel');if(dl)dl.onclick=()=>{shellReplace(sh.slot,null);closeSheet()};
+ const dl=$('skDel');if(dl)dl.onclick=()=>{if(sh.hi!=null)Past.replace(sh.hi,null);else shellReplace(sh.slot,null);closeSheet()};
  const ud=$('skUndo');if(ud)ud.onclick=()=>{shellUndo();closeSheet()};
 }
-function applySheet(n,m,inn){const sh=Shell.sheet;if(!sh)return;shellReplace(sh.slot,n,m,inn);closeSheet()}
+function applySheet(n,m,inn){const sh=Shell.sheet;if(!sh)return;if(sh.hi!=null)Past.replace(sh.hi,n,m,inn);else shellReplace(sh.slot,n,m,inn);closeSheet()}
 
 /* ================= Autodarts (WebSocket + HTTP-Rückfall) ================= */
 const AD={ws:null,wsOk:false,timer:null,url:null,running:false,connected:false,status:'',sig:null,applied:[],waitEmpty:false,local:[],httpOk:false,
@@ -6663,13 +6668,49 @@ GFX.help();
  check();setInterval(check,30000);})();
 </script>
 <script>
-// Autodarts am Handy („📱 Handy: Ja“, body.adm): geworfene Darts in der Zeile des Werfers antippen → Korrektur-Fenster wie im großen Autodarts-Layout
+// Korrektur eine Runde lang (überall: Autodarts PC/Handy, manuell):
+//  - Werfer: geworfene Darts antippen = korrigieren, leeres Feld (auch vor dem ersten Dart) = Dart nachtragen
+//  - die letzte Aufnahme jedes anderen Spielers bleibt antippbar, bis dieser Spieler wieder dran ist
+//    (Korrektur = Verlauf bis zu diesem Dart zurückspulen, Dart ersetzen, alles Spätere neu anwenden)
+const Past={
+ cur(){try{const b=Shell.game&&Shell.game.bot&&Shell.game.bot();return b&&b.p?{name:b.p.name,color:b.p.color}:null}catch(e){return null}},
+ // abgeschlossene Aufnahmen der letzten Runde: [{name,color,idx:[Verlaufs-Index je Dart]}]
+ list(){const g=Shell.game,H=Shell.hist;if(!g||(g.over()&&!Shell.waitFin))return [];const c=Past.cur(),seen=new Set(c?[c.name]:[]),out=[];
+  let j=H.length-1;while(j>=0&&H[j].e.k==='d')j--;           // laufende Aufnahme überspringen
+  while(j>=0&&H[j].e.k==='next'){const nx=H[j].e;if(!nx.pn||seen.has(nx.pn))break;let i=j-1;const idx=[];let ok=true;
+   while(i>=0&&H[i].e.k!=='next'){if(H[i].e.k!=='d'||H[i].e.pn!==nx.pn){ok=false;break}idx.unshift(i);i--}
+   if(!ok||!idx.length)break;out.push({name:nx.pn,color:nx.pc,idx});seen.add(nx.pn);j=i}
+  return out},
+ // Spieler-Kasten im Bild finden (Karte, Spalte, Handy-Zeile, Leiste) → Kacheln der Reihe nach
+ boxes(){const r=[];document.querySelectorAll('#scrGame .pc,#scrGame .sc,#scrGame .mr,#scrGame .pt,#scrGame .grow').forEach(el=>{
+   const col=(el.style.getPropertyValue('--pc')||'').trim(),nm=(el.querySelector('.pc-name,.sc-name span,.mr-name .nm,.gr-name,small')||{}).textContent||'';
+   const tiles=el.classList.contains('pc')?el.querySelectorAll('.pc-vis .pv'):el.classList.contains('sc')?el.querySelectorAll('.sc-vis .sct'):el.classList.contains('mr')?el.querySelectorAll('.mr-d'):el.classList.contains('grow')?el.querySelectorAll('.gchip'):el.querySelectorAll('.pdvs .pdv');
+   r.push({el,col,nm:nm.replace(/^▶\s*/,'').trim(),tiles:[...tiles]})});return r},
+ mark(){const g=Shell.game;if(!g)return;const B=Past.boxes();
+  // laufende Aufnahme in den Handy-Zeilen (Autodarts + manuell): geworfene Darts + nächstes freies Feld
+  const n=g.visitLen(),hold=g.holding();
+  document.querySelectorAll('#scrGame .mr.act .mr-d').forEach(el=>{const m=/\bd([1-9])\b/.exec(el.className);if(!m)return;const i=+m[1]-1;
+   if(i<n&&!el.classList.contains('sug'))el.dataset.slot=i;else if(i===n&&!hold&&inputMode==='autodarts'&&!g.over())el.dataset.slot=i;else delete el.dataset.slot});
+  const C=B.filter(x=>x.el.offsetParent!==null&&!x.el.classList.contains('active')&&!x.el.classList.contains('act'));
+  C.sort((a,b)=>(b.tiles.length?1:0)-(a.tiles.length?1:0));   // Kästen mit Trefferkacheln zuerst
+  for(const v of Past.list()){const b=C.find(x=>x.col===v.color&&x.nm.startsWith(v.name))||C.find(x=>x.col===v.color);
+   if(!b)continue;
+   // Leiste ohne Trefferanzeige (manuell am Rechner): letzte Aufnahme klein einblenden
+   if(!b.tiles.length&&b.el.classList.contains('pt')){const H=Shell.hist;b.el.insertAdjacentHTML('beforeend','<div class="pdvs past">'+v.idx.map(hi=>'<span class="pdv"><span class="pdv-l">'+esc(lbl(H[hi].e.n,H[hi].e.m))+'</span></span>').join('')+'</div>');b.tiles=[...b.el.querySelectorAll('.pdvs.past .pdv')]}v.idx.forEach((hi,k)=>{const t=b.tiles[k];if(!t||/\b(sug|e|route|setup|empty)\b/.test(t.className))return;t.dataset.slot='h'+hi;t.classList.add('past-fix')})}},
+ // Dart im Verlauf ersetzen (n=null: entfernen) und alles Spätere neu anwenden
+ replace(hi,n,m,inn){const g=Shell.game,H=Shell.hist;if(!g||!H[hi]||H[hi].e.k!=='d')return false;const old=H[hi].e;
+  clearTimeout(Shell.nt);clearTimeout(Shell.ft);Bot.stop();const ap=AD.applied.slice();GFX.mute=true;
+  const redo=[];while(H.length>hi+1)redo.unshift(popEntry());popEntry();
+  const list=(n===null?[]:[{k:'d',n,m,inn:!!inn,meta:null,src:'fix',pn:old.pn,pc:old.pc}]).concat(redo);
+  for(const e of list){if(!e)continue;
+   if(e.k==='d'){if(g.over()||!g.active())continue;const s=g.save();if(!g.throwDart(e.n,e.m,!!e.inn,e.meta))continue;H.push({e,s});GFX.dart(g,s,H.length-1)}
+   else if(e.k==='next'){if(g.over())break;let i=0;while(g.active()&&!g.holding()&&i++<3){const s=g.save();if(!g.throwDart(0,1,false,null))break;H.push({e:{k:'d',n:0,m:1,inn:false,meta:null,src:'miss',pn:e.pn,pc:e.pc},s})}
+    if(g.holding()){const s=g.save();g.next();H.push({e,s})}}
+   else break}
+  AD.applied=ap;GFX.mute=false;afterChange();return true}
+};
 (function(){const base=renderShell;
- renderShell=function(){const r=base.apply(this,arguments);
-  try{const g=Shell.game;if(g&&document.body.classList.contains('adm')){const n=g.visitLen();
-   document.querySelectorAll('#scrGame .mr.act .mr-d').forEach(el=>{const m=/\bd([1-9])\b/.exec(el.className);if(!m)return;const i=+m[1]-1;
-    if(i<n&&!el.classList.contains('sug'))el.dataset.slot=i;else delete el.dataset.slot})}}catch(e){console.error(e)}
-  return r}})();
+ renderShell=function(){const r=base.apply(this,arguments);try{Past.mark()}catch(e){console.error(e)}return r}})();
 // Fehlersuche: Adresse mit #debug öffnen → kleiner Kasten unten links mit dem Autodarts-/Spiegel-Zustand dieses Geräts
 if(/debug/.test(location.hash)){const box=document.createElement('pre');box.style.cssText='position:fixed;left:4px;bottom:4px;z-index:99999;margin:0;padding:6px 8px;background:rgba(0,0,0,.85);color:#7CFC9A;font:11px/1.35 monospace;border-radius:6px;pointer-events:none;max-width:96vw;white-space:pre-wrap';document.body.appendChild(box);
  setInterval(()=>{let L='?';try{L=Sync.isLeader()}catch(e){}
