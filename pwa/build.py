@@ -42,6 +42,12 @@ PCLINK = """<style>
 #pcBox .pc-host{flex:3}#pcBox .pc-port{flex:1;min-width:72px;max-width:92px}
 #pcBox .pc-err{color:#ff8a80;font-weight:700}
 #pcBox.need{border-color:#ff8a80}
+#pcBox .pc-qr{display:flex;gap:12px;align-items:center;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+#pcBox .pc-qr[hidden]{display:none}
+#pcQrImg{background:#fff;border-radius:12px;padding:6px;line-height:0;flex:none}
+#pcQrImg img{width:116px;height:116px;display:block}
+#pcBox .pc-qr .help{margin:0}
+#pcBox .pc-qr b.u{color:var(--acc,#3fb68b);word-break:break-all}
 .qrscan{position:fixed;inset:0;z-index:300;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .qrscan video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .qrscan .qrf{position:relative;width:min(70vw,70vh);aspect-ratio:1;border:3px solid #3fe0b4;border-radius:22px;box-shadow:0 0 0 100vmax rgba(0,0,0,.45)}
@@ -64,10 +70,16 @@ PCLINK = """<style>
   '<button type="button" class="pcscan" id="pcScan">📷 QR-Code vom PC scannen</button>'+
   '<div class="row"><input class="pc-host" id="pcHost" placeholder="192.168.178.20" inputmode="url" autocapitalize="off" spellcheck="false" autocomplete="off" aria-label="IP-Adresse"><span>:</span><input class="pc-port" id="pcPort" placeholder="8780" inputmode="numeric" aria-label="Port"></div>'+
   '<button type="button" class="secondary" id="pcGo">Speichern &amp; verbinden</button><div class="help pc-err" id="pcErr" hidden></div>'+
+  '<div class="pc-qr" id="pcQr" hidden><div id="pcQrImg"></div><div class="help"><b>Für andere Geräte:</b> scannen öffnet die PC-Seite, dort zeigen alle dasselbe Spiel (Geräte spiegeln).<br><b class="u" id="pcQrUrl"></b></div></div>'+
   '<div class="help">Am PC im Spielmenü oben links ☰ antippen – unter „📲 Auf Handy / Tablet öffnen“ stehen QR-Code und Adresse. Am PC muss DartsArena laufen (Darts-Starten-Sync.bat bzw. Autostart), Handy/Tablet im selben WLAN.</div>';
  sec.after(box);
  const err=t=>{const e=$i('pcErr');e.hidden=!t;e.textContent=t?'⚠️ '+t:'';box.classList.toggle('need',!!t)};
- function label(){const a=get();
+ // QR-Code der PC-Seite für andere Geräte (qrcode.js liegt in der App, geht auch ohne Internet)
+ let qrFor='';const loadQR=()=>window.qrcode?Promise.resolve():new Promise((ok,no)=>{const e=document.createElement('script');e.src='qrcode.js';e.onload=ok;e.onerror=no;document.head.appendChild(e)});
+ function showQR(a){const q=$i('pcQr');if(!a){q.hidden=true;qrFor='';return}
+  const u='http://'+a.host+':'+(a.port||8780)+'/';$i('pcQrUrl').textContent=u;if(u===qrFor){q.hidden=false;return}
+  qrFor=u;loadQR().then(()=>{if(qrFor!==u)return;const c=qrcode(0,'M');c.addData(u);c.make();$i('pcQrImg').innerHTML=c.createImgTag(4,8);q.hidden=false}).catch(()=>{q.hidden=true})}
+ function label(){const a=get();showQR(a);
   $i('pcNow').innerHTML=a?'Gespeichert: <b>'+a.host+(a.port&&a.port!=8780?':'+a.port:'')+'</b>'+(APK&&inputMode==='autodarts'?' · verbunden':''):'Noch keine PC-Adresse – einmal scannen oder eintragen.';
   if(a&&document.activeElement!==$i('pcHost')&&document.activeElement!==$i('pcPort')){$i('pcHost').value=a.host;$i('pcPort').value=a.port&&a.port!=8780?a.port:''}}
  const orig=bA.onclick;
@@ -217,7 +229,7 @@ for a, b in REPL:
 os.makedirs(out, exist_ok=True)
 open(os.path.join(out, 'index.html'), 'w', encoding='utf-8').write(s)
 here = os.path.dirname(os.path.abspath(__file__))  # pwa/: Manifest, sw.js, Icons
-files = ('icon-192.png', 'icon-512.png', 'jsqr.js') if APK else ('manifest.webmanifest', 'sw.js', 'icon-192.png', 'icon-512.png', 'jsqr.js')
+files = ('icon-192.png', 'icon-512.png', 'jsqr.js', 'qrcode.js') if APK else ('manifest.webmanifest', 'sw.js', 'icon-192.png', 'icon-512.png', 'jsqr.js', 'qrcode.js')
 for f in files:
     a, b = os.path.join(here, f), os.path.join(out, f)
     if os.path.abspath(a) != os.path.abspath(b):
