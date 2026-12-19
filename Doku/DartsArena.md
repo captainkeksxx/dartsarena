@@ -351,6 +351,7 @@ Ausführliche technische Einträge: `CLAUDE (2).md`.
 | 18.12.2026 | **Umzug auf GitHub + Handy-App** (Mo): Repo `captainkeksxx/dartsarena` ist ab jetzt die Quelle (Versionen = Commits, kein Archiv/backup mehr). Handy-App (PWA) über GitHub Pages, gebaut per GitHub Actions aus `App/DartsArena.html` (`pwa/`). `Darts-Starten-Sync.bat` / `darts-starten-sync.sh` holen Updates von GitHub statt aus der Freigabe; Autostart-Skripte fragen „Auto-Update von GitHub“. | Commit |
 | 18.12.2026 | **Shanghai am Handy: Ziel oben** (Mo): Die Handy-Zeilenansicht bekommt wie Doppel-Duell den Kopf `.ng.mhead` über den Spielerzeilen: Ziel · Runde x/y groß in Gelb (🀄 bei Shanghai), Danach (nächste 3 Zahlen), Punkte + Aufnahme. S/D/T-Kasten dort ausgeblendet (steht in den Zeilen). |
 | 19.12.2026 | **Menü: Spielerzahl prüft Spielauswahl neu** (Mo): Spieler hinzufügen/löschen (auch Bot) ruft jetzt `validateMode()` auf (`renderRoster`, nur wenn sich die Zahl ändert, `rosterN`). Vorher blieb z. B. Boccia mit 1 → 2 Spielern gesperrt, bis man das Spiel neu antippte; betraf auch Killer, Darts-Ball, Higher & Lower „Vorlegen“. |
+| 19.12.2026 | **Startseite: Manuell oben, Autodarts darunter** (Mo) – am PC wie in der Handy-App. | Commit |
 
 ---
 
