@@ -6394,11 +6394,13 @@ $('legUndo').onclick=()=>{Match.cancel();shellUndo()};
 function bullLast(m){return m==='boccia'||m==='br'||m==='lms'||(m==='hilo'&&readG('hilo').hlMode==='duel')}   // Ausbullen: Sieger wirft als Letzter (Verlierer beginnt)
 const gameName=g=>Object.keys(GAMES).find(k=>GAMES[k]===g)||null;
 (function(){
- const LOCAL_KEYS=['darts.adUrl','darts.mirror','darts.handy'];
+ const LOCAL_KEYS=['darts.adUrl','darts.mirror','darts.handy','darts.pcAddr'];
  let id=null;try{id=sessionStorage.getItem('darts.devId')}catch(e){}
  if(!id){id=Math.random().toString(36).slice(2,10);try{sessionStorage.setItem('darts.devId',id)}catch(e){}}
- const local=/^(localhost|127\.|\[::1\])/.test(location.hostname);
- let seq=0,leader=null,lastSent='',timer=null,fxN=0,fxCur=null,lastFx=null,first=true,peers=0,ok=false,busy=false,again=false;
+ // Server für die Spiegelung: normal die eigene Seite; die Android-App setzt DA_SYNC_BASE (= http://PC:Port)
+ const syncBase=()=>window.DA_SYNC_BASE?window.DA_SYNC_BASE():'';
+ const local=!window.DA_SYNC_BASE&&/^(localhost|127\.|\[::1\])/.test(location.hostname);
+ let gen=0,seq=0,leader=null,lastSent='',timer=null,fxN=0,fxCur=null,lastFx=null,first=true,peers=0,ok=false,busy=false,again=false;
  Sync.id=id;
  const want=()=>location.protocol.startsWith('http')&&store.get('mirror',true);
  Sync.mirrored=()=>Sync.on&&ok;
@@ -6421,7 +6423,7 @@ const gameName=g=>Object.keys(GAMES).find(k=>GAMES[k]===g)||null;
   if(!Sync.on)return;if(busy){again=true;return}
   let body;try{const sn=snap();body=JSON.stringify(sn);const key=JSON.stringify({...sn,fx:sn.fx&&sn.fx.n});if(key===lastSent)return;lastSent=key}catch(e){console.error(e);return}
   busy=true;
-  try{const r=await fetch('/sync',{method:'POST',headers:{'Content-Type':'application/json'},body:'{"id":"'+id+'","local":'+local+',"snap":'+body+'}'});
+  try{const r=await fetch(syncBase()+'/sync',{method:'POST',headers:{'Content-Type':'application/json'},body:'{"id":"'+id+'","local":'+local+',"snap":'+body+'}'});
    if(r.ok){const j=await r.json();seq=Math.max(seq,j.seq);setLeader(j.leader)}}catch(e){}
   busy=false;if(again){again=false;push()}
  }
@@ -6465,12 +6467,12 @@ const gameName=g=>Object.keys(GAMES).find(k=>GAMES[k]===g)||null;
   }catch(e){console.error('Spiegelung',e)}
   Sync.applying=false;first=false;Sync.ensureAD();syncTO();
  }
- async function loop(){
-  while(Sync.on){
+ async function loop(g){
+  while(Sync.on&&g===gen){
    try{const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),35000);
-    const r=await fetch('/sync?since='+seq+'&id='+id+'&local='+(local&&document.visibilityState==='visible'?1:0),{cache:'no-store',signal:ctl.signal});clearTimeout(tm);
+    const r=await fetch(syncBase()+'/sync?since='+seq+'&id='+id+'&local='+(local&&document.visibilityState==='visible'?1:0),{cache:'no-store',signal:ctl.signal});clearTimeout(tm);
     if(r.status===404){Sync.on=false;ok=false;mirrorInfo('Spiegelung braucht darts_server.py (neue Version).');break}
-    const j=await r.json();ok=true;
+    const j=await r.json();if(g!==gen)break;ok=true;
     if(j.seq<seq)seq=0;                       // Server neu gestartet
     if(j.seq>seq){seq=j.seq;if(j.snap&&j.author!==id)apply(j.snap);else if(!j.snap){first=false;lastSent='';Sync.dirty()}}
     else if(first){first=false;lastSent='';Sync.dirty()}
@@ -6480,8 +6482,9 @@ const gameName=g=>Object.keys(GAMES).find(k=>GAMES[k]===g)||null;
  }
  function mirrorInfo(t){const el=$('mirrorInfo');if(!el)return;
   el.textContent=t||(!Sync.on?'Aus – dieses Gerät spielt für sich.':ok?'An – Spiel, Bildschirm und Einstellungen laufen auf allen Geräten synchron. Autodarts hört auf '+(Sync.isLeader()?'diesem Gerät':'einem anderen Gerät')+' mit.':'Verbinde …');updatePill()}
- Sync.start=()=>{if(Sync.on||!want())return mirrorInfo();Sync.on=true;seq=0;first=true;lastSent='';loop();mirrorInfo()};
- Sync.stop=()=>{Sync.on=false;ok=false;Sync.ensureAD();mirrorInfo()};
+ Sync.start=()=>{if(Sync.on||!want())return mirrorInfo();Sync.on=true;seq=0;first=true;lastSent='';loop(++gen);mirrorInfo()};
+ Sync.restart=()=>{Sync.on=false;ok=false;gen++;Sync.start();if(!Sync.on)Sync.ensureAD()};
+ Sync.stop=()=>{Sync.on=false;ok=false;gen++;Sync.ensureAD();mirrorInfo()};
  $('mirrorOn').checked=store.get('mirror',true);
  $('mirrorOn').onchange=()=>{localStorage.setItem('darts.mirror',JSON.stringify($('mirrorOn').checked));if($('mirrorOn').checked)Sync.start();else Sync.stop()};
  if(!location.protocol.startsWith('http')){$('mirrorOn').disabled=true;mirrorInfo('Nur wenn die Seite über darts_server.py geöffnet ist.')}

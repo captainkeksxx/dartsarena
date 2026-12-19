@@ -44,6 +44,8 @@ PCLINK = """<style>
 #pcBox.need{border-color:#ff8a80}
 #pcBox .pc-qr{display:flex;gap:12px;align-items:center;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
 #pcBox .pc-qr[hidden]{display:none}
+#pcBox .pc-mir{margin-top:10px}
+#pcBox .pc-mir .check{margin:0}
 #pcQrImg{background:#fff;border-radius:12px;padding:6px;line-height:0;flex:none}
 #pcQrImg img{width:116px;height:116px;display:block}
 #pcBox .pc-qr .help{margin:0}
@@ -61,7 +63,7 @@ PCLINK = """<style>
  const K='darts.pcAddr',APK=!!window.DA_APK,$i=id=>document.getElementById(id);
  const get=()=>{try{return JSON.parse(localStorage.getItem(K)||'null')}catch(e){return null}};
  const url=a=>'http://'+a.host+':'+(a.port||8780)+'/?app=1';
- ['adBox','shareBox','mirrorBox'].forEach(id=>{const e=$i(id);if(e)e.style.display='none'});
+ ['adBox','shareBox'].concat(APK?[]:['mirrorBox']).forEach(id=>{const e=$i(id);if(e)e.style.display='none'});
  const sw=$i('inputSw'),sec=$i('inputSec');if(!sw||!sec)return;
  const bA=sw.querySelector('[data-v="autodarts"]'),bM=sw.querySelector('[data-v="manual"]');
  bA.querySelector('small').textContent='über den PC';
@@ -73,6 +75,9 @@ PCLINK = """<style>
   '<div class="pc-qr" id="pcQr" hidden><div id="pcQrImg"></div><div class="help"><b>Für andere Geräte:</b> scannen öffnet die PC-Seite, dort zeigen alle dasselbe Spiel (Geräte spiegeln).<br><b class="u" id="pcQrUrl"></b></div></div>'+
   '<div class="help">Am PC im Spielmenü oben links ☰ antippen – unter „📲 Auf Handy / Tablet öffnen“ stehen QR-Code und Adresse. Am PC muss DartsArena laufen (Darts-Starten-Sync.bat bzw. Autostart), Handy/Tablet im selben WLAN.</div>';
  sec.after(box);
+ // Android-App: „Geräte spiegeln“ direkt unter dem PC-Kasten (läuft über den PC-Server)
+ const mb=$i('mirrorBox');if(APK&&mb){mb.className='pc-mir';mb.querySelector('.sn-h').remove();box.insertBefore(mb,$i('pcQr'));
+  $i('mirrorOn').addEventListener('change',()=>{if($i('mirrorOn').checked)err('')})}
  const err=t=>{const e=$i('pcErr');e.hidden=!t;e.textContent=t?'⚠️ '+t:'';box.classList.toggle('need',!!t)};
  // QR-Code der PC-Seite für andere Geräte (qrcode.js liegt in der App, geht auch ohne Internet)
  let qrFor='';const loadQR=()=>window.qrcode?Promise.resolve():new Promise((ok,no)=>{const e=document.createElement('script');e.src='qrcode.js';e.onload=ok;e.onerror=no;document.head.appendChild(e)});
@@ -100,7 +105,12 @@ PCLINK = """<style>
   const m=h.match(/^(.*):(\\d+)$/);if(m){h=m[1];pt=pt||m[2]}
   if(!h){$i('pcHost').focus();return}
   connect(h,pt)};
- function connect(h,pt){const a={host:h,port:+pt||8780};localStorage.setItem(K,JSON.stringify(a));label();go(a)}
+ function connect(h,pt,scan){const a={host:h,port:+pt||8780};localStorage.setItem(K,JSON.stringify(a));
+  if(APK){const u='http://'+a.host+':'+a.port;$('adUrl').value=u;store.set('adUrl',u);AD.url=null;
+   // Android-App: QR-Code gescannt → Spiegelung gleich an; von Hand eingetragen → Schalter freigeben
+   const m=$i('mirrorOn');m.disabled=false;if(scan){m.checked=true;localStorage.setItem('darts.mirror','true')}
+   if(m.checked){Sync.restart();label();return}}   // gespiegelt: Eingabe kommt vom Spiel der anderen
+  label();go(a)}
  // QR-Code scannen: eingebauter BarcodeDetector (Android/Chrome), sonst jsqr.js (z. B. iPad)
  function parse(t){t=(t||'').trim();try{const u=new URL(t);if(/^https?:$/.test(u.protocol)&&u.hostname)return {h:u.hostname,p:u.port||(u.protocol==='http:'?'80':'443')}}catch(e){}
   const m=t.match(/^([\\w.-]+)(?::(\\d+))?\\/?$/);return m?{h:m[1],p:m[2]||''}:null}
@@ -121,7 +131,7 @@ PCLINK = """<style>
     if(det){const r=await det.detect(v);if(r.length)txt=r[0].rawValue}
     else{const w=v.videoWidth,h=v.videoHeight,k=Math.min(1,640/Math.max(w,h));cv.width=w*k|0;cv.height=h*k|0;const c=cv.getContext('2d',{willReadFrequently:true});c.drawImage(v,0,0,cv.width,cv.height);
      const r=jsQR(c.getImageData(0,0,cv.width,cv.height).data,cv.width,cv.height,{inversionAttempts:'dontInvert'});if(r)txt=r.data}}}catch(e){}
-   if(txt){const a=parse(txt);if(a){stop();if(navigator.vibrate)navigator.vibrate(60);$i('pcHost').value=a.h;$i('pcPort').value=a.p&&a.p!=='8780'?a.p:'';connect(a.h,a.p);return}
+   if(txt){const a=parse(txt);if(a){stop();if(navigator.vibrate)navigator.vibrate(60);$i('pcHost').value=a.h;$i('pcPort').value=a.p&&a.p!=='8780'?a.p:'';connect(a.h,a.p,true);return}
     msg.textContent='Das ist kein DartsArena-QR-Code. Bitte den Code vom PC (☰ → Auf Handy / Tablet öffnen) scannen.'}
    await new Promise(r=>setTimeout(r,200));
   }
@@ -138,6 +148,8 @@ PCLINK = """<style>
 APKHEAD = r"""<script>
 // Android-App (android-app/): Kennung + Inhalts-Version; kein erzwungenes Vollbild (wie aus der Handy-App geöffnet)
 window.DA_APK={web:%s,pages:%s};try{sessionStorage.setItem('darts.fromApp','1')}catch(e){}
+// Spiegelung läuft über den PC-Server (darts_server.py /sync) an der gespeicherten PC-Adresse
+window.DA_SYNC_BASE=()=>{try{const a=JSON.parse(localStorage.getItem('darts.pcAddr')||'null');return a&&a.host?'http://'+a.host+':'+(a.port||8780):''}catch(e){return ''}};
 // Anfragen an den PC im WLAN (http://<IP>…) laufen nativ über Android (CapacitorHttp) statt über die WebView:
 // die WebView sperrt Anfragen ins Heimnetz (Local Network Access), die App selbst darf es.
 (function(){const C=window.Capacitor;if(!C||!C.nativePromise)return;const wf=window.fetch.bind(window);
@@ -145,7 +157,9 @@ window.DA_APK={web:%s,pages:%s};try{sessionStorage.setItem('darts.fromApp','1')}
  window.fetch=function(res,opt){const url=typeof res==='string'?res:(res&&res.url)||String(res);if(!lan(url))return wf(res,opt);opt=opt||{};
   return new Promise((ok,no)=>{const sig=opt.signal,ab=()=>no(new DOMException('Aborted','AbortError'));if(sig){if(sig.aborted)return ab();sig.addEventListener('abort',ab)}
    const h={};if(opt.headers)new Headers(opt.headers).forEach((v,k)=>h[k]=v);
-   C.nativePromise('CapacitorHttp','request',{url,method:(opt.method||'GET').toUpperCase(),headers:h,data:opt.body||undefined,connectTimeout:4000,readTimeout:10000,responseType:'text'})
+   let data=opt.body||undefined;if(typeof data==='string'&&/json/i.test(h['content-type']||''))try{data=JSON.parse(data)}catch(e){}
+   const lp=/\/sync\?/.test(url);   // Spiegelung: Long-Poll wartet bis 25 s
+   C.nativePromise('CapacitorHttp','request',{url,method:(opt.method||'GET').toUpperCase(),headers:h,data,connectTimeout:4000,readTimeout:lp?40000:10000,responseType:'text'})
     .then(r=>{let d=r.data;if(d!=null&&typeof d!=='string')d=JSON.stringify(d);const st=r.status>=200&&r.status<=599?r.status:502;
      ok(new Response(st===204||st===304?null:d,{status:st,headers:r.headers||{}}))},e=>no(new TypeError('Android: '+(e&&e.message||e))))})};
  window.DA_APK.native=true})();
@@ -206,9 +220,13 @@ REPL = [
     # Update-Prüfung: relativ statt Server-Wurzel (Android-App: eigenes Live-Update, s. APKUPD)
     ("fetch('/',{method:'HEAD',cache:'no-store'})", "fetch('./',{method:'HEAD',cache:'no-store'})" if not APK else "Promise.reject(0)"),
     # Spiegelung nur mit darts_server.py
-    ("const want=()=>location.protocol.startsWith('http')&&store.get('mirror',true);", "const want=()=>false;"),
+    # Spiegelung nur mit darts_server.py; Android-App: über den gespeicherten PC (DA_SYNC_BASE), Standard aus
+    ("const want=()=>location.protocol.startsWith('http')&&store.get('mirror',true);",
+     "const want=()=>false;" if not APK else "const want=()=>!!syncBase()&&store.get('mirror',false);"),
+    ("$('mirrorOn').checked=store.get('mirror',true);", "$('mirrorOn').checked=store.get('mirror',false);"),
     ("if(!location.protocol.startsWith('http')){$('mirrorOn').disabled=true;mirrorInfo('Nur wenn die Seite über darts_server.py geöffnet ist.')}",
-     "if(true){$('mirrorOn').disabled=true;$('mirrorOn').checked=false;mirrorInfo('Nur am PC über darts_server.py.')}"),
+     "if(true){$('mirrorOn').disabled=true;$('mirrorOn').checked=false;mirrorInfo('Nur am PC über darts_server.py.')}" if not APK else
+     "if(!syncBase()){$('mirrorOn').disabled=true;$('mirrorOn').checked=false;mirrorInfo('Erst die PC-Adresse speichern (QR-Code scannen oder eintragen).')}"),
     # Adresse zum Teilen = diese Seite
     ("let url=location.origin+'/';", "let url=location.href.split(/[?#]/)[0];"),
     # App-Name auf dem iPad-Startbildschirm
