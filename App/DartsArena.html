@@ -1720,6 +1720,35 @@ body.mvis #visit{display:none!important}
 .crm-c em{font-style:normal;font-size:.58rem;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.02em}
 .crt-pt .pt{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pc) 22%,transparent)}
 .crt-pt .pt.active{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--pc) 75%,transparent)}
+/* Handy-Solo (Trainingsspiele allein) */
+body.man.mrows:has(.msolo) #gMsg{display:none!important}
+body.man.mrows .msolo{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:8px;padding-bottom:6px}
+.msolo .ms-hero{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;line-height:1;overflow:hidden}
+.msolo .ms-hero small{font-size:.78rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.msolo .ms-hero b{font-family:var(--cond);font-weight:700;font-size:clamp(4rem,min(34vw,16dvh),10rem);color:var(--pc);line-height:.95;text-shadow:0 0 34px color-mix(in srgb,var(--pc) 35%,transparent)}
+.msolo .ms-hero b.bust{color:#ff6b78}.msolo .ms-hero b.chk{color:#4ce38a}.msolo .ms-hero b.sm{font-size:clamp(3rem,min(22vw,12dvh),7rem)}
+.msolo .ms-hero em{font-style:normal;font-weight:700;color:#cfd8e2;font-size:1rem;margin-top:6px}
+.msolo .ms-stats{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;flex:none}
+.msolo .ms-stats>div{background:#0c131d;border:1px solid var(--line);border-radius:10px;padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}
+.msolo .ms-stats b{font-family:var(--cond);font-weight:700;font-size:1.45rem;line-height:1;white-space:nowrap}
+.msolo .ms-stats small{font-size:.62rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.msolo .ms-stats .tg b{color:var(--gold,#ffc21a)}.msolo .ms-stats .lk b{color:#4ce38a}
+.msolo .ms-hist{flex:0 1 auto;min-height:0;display:flex;flex-direction:column;gap:4px;overflow:hidden}
+.msolo .ms-hist>small{font-size:.62rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.msolo .ms-hl{display:flex;flex-wrap:wrap;gap:5px;max-height:84px;overflow:hidden}
+.msolo .ms-hl span{display:inline-flex;align-items:baseline;gap:3px;padding:3px 8px;border-radius:8px;background:#0c131d;border:1px solid var(--line);font-family:var(--cond);font-weight:700;font-size:1.05rem;color:#cfd8e2}
+.msolo .ms-hl span i{font-style:normal;font-size:.68em;color:var(--muted)}
+.msolo .ms-hl span.new{border-color:var(--pc);box-shadow:0 0 0 1px var(--pc) inset}
+.msolo .ms-hl span.ok{color:#4ce38a}.msolo .ms-hl span.gd{color:var(--gold,#ffc21a);border-color:rgba(255,194,26,.45)}.msolo .ms-hl span.no{color:#ff8a96}
+.msolo .ms-hl .ms-none{font-family:system-ui;font-size:.8rem;color:var(--muted);border-style:dashed}
+.msolo .ms-darts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;flex:none;margin-top:auto}
+.msolo .ms-d{height:clamp(54px,8dvh,74px);border-radius:12px;background:#0c131d;border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.msolo .ms-d b{font-family:var(--cond);font-weight:700;font-size:1.7rem}
+.msolo .ms-d small{font-size:.66rem;font-weight:800;color:var(--muted);margin-top:3px;letter-spacing:.04em}
+.msolo .ms-d.empty{border-style:dashed;opacity:.5}
+.msolo .ms-d.good{border-color:rgba(76,227,138,.55);background:rgba(76,227,138,.10)}.msolo .ms-d.good b{color:#4ce38a}
+.msolo .ms-d.bad b{color:#ff8a96}.msolo .ms-d.meh b{color:#cfd8e2}.msolo .ms-d.meh{opacity:.75}
+.msolo .ms-d.sug{border-style:dashed;opacity:.6}.msolo .ms-d.sug b{font-style:italic;color:rgba(200,214,228,.7)}
 </style>
 </head>
 <body>
@@ -4101,6 +4130,11 @@ const X121=(()=>{
      stats:[['Best',q.best||'–']].concat(S.thr?[['Base',q.base||'–']]:[]).concat([['Checks',q.checks+'/'+(q.hist||[]).length],['Ø/Check',q.checks?((q.chkDarts||0)/q.checks).toFixed(1).replace('.',','):'–'],['Darts',(o.darts-q.used)+'/'+o.darts]])});
    }).join('');
    $('stage').innerHTML='';$('sideBoard').innerHTML='';
+  }else if(mobG()&&solo){mobMode(1);   // Handy solo: Rest groß, Zielverlauf, Kacheln über dem Tastenfeld (Mo 19.12.)
+   $('stage').innerHTML=mobSolo({color:p.color,bigL:p.done?'fertig':'Rest',big:p.done?'✓':endTxt||p.rem,bigCls:(endTxt?endCls:'')+(endTxt&&String(endTxt).length>3?' sm':''),sub:p.done?'':goal(p),
+    stats:[[p.target,'Ziel','tg'],[(o.darts-p.used)+'/'+o.darts,'Darts']].concat(S.thr?[[p.base||'–','Base ≤ '+S.thr,p.base?'lk':'']]:[]).concat([[p.best||'–','Best'],[p.checks+'/'+(p.hist||[]).length,'Checks']]),
+    hist:(p.hist||[]).map(h=>({v:h.t,n:h.ok?h.d+' D':'✗',cls:h.ok?(S.thr&&h.d<=S.thr?'gd':'ok'):'no'})),histL:'Zielverlauf',
+    darts:S.visit.map(d=>({l:d.label,s:vSub(d),cls:d.st==='bad'?'bad':'good'})).concat(!S.hold&&!p.done?(route?route.map(l=>({l:routeTxt([l]),s:'Weg',cls:'sug'})):hint?[{l:routeTxt([hint.l]),s:'stellen',cls:'sug'}]:[]):[])});
   }else if(mobG()){mobMode(1);
    $('stage').innerHTML=mobRows(S.players.map((q,i)=>{const act=i===S.cur,rr=act?route:(!q.done&&q.rem>1?checkoutRoute(q.rem,Math.max(1,Math.min(3,o.darts-(q.used||0))),o.out):null);
     return {color:q.color,active:act,out:q.done,big:q.done?'✓':act&&endTxt?endTxt:q.rem,dn:q.total,name:q.name,darts:(act?S.visit:q.last||[]).map(d=>({l:d.label,cls:d.st==='bad'?'bad':''})).concat(act&&!S.hold&&!q.done?(route?route.map(l=>({l:routeTxt([l]),cls:'sug'})):hint?[{l:routeTxt([hint.l]),cls:'sug'}]:[]):[]),
@@ -4639,6 +4673,14 @@ function mobLS(q,def){if(!Match.on)return def||null;const m=(Match.pl||[]).find(
 function lgBadge(q,sh){if(!Match.on)return '';const m=(Match.pl||[]).find(x=>x.name===q.name&&(q.color==null||x.color===q.color));if(!m)return '';
  const S2=Match.o.sets>1,k=sh&&S2;return ' <span class="lgb">'+(S2?'<i>'+(k?'S':'Sets')+'</i><b>'+m.sets+'</b>':'')+'<i>'+(k?'L':'Legs')+'</i><b>'+m.legs+'</b></span>'}
 const mobIdx=q=>Match.on&&Match.base?Match.base.findIndex(b=>b.name===q.name&&b.color===q.color):-1;
+// Handy-Solo (Mo 19.12.): Trainingsspiele allein ohne Spielerkarte – Kopf, große Zahl im Fokus, Kennzahlen, Verlauf (neueste zuerst),
+// die 3 Treffer-Kacheln unten direkt über dem Tastenfeld. d = {color, head, big, bigL, bigCls, sub, stats:[[wert,label,cls]], hist:[{v,n,cls}], histL, darts:[{l,s,cls}]}
+function mobSolo(d){const D=(d.darts||[]).slice(0,3);while(D.length<3)D.push(null);const h=(d.hist||[]).slice(-40).reverse();
+ return '<div class="msolo" style="--pc:'+d.color+'">'+(d.head?'<div class="ng mhead">'+d.head+'</div>':'')+
+  '<div class="ms-hero">'+(d.bigL?'<small>'+d.bigL+'</small>':'')+'<b class="'+(d.bigCls||'')+'">'+d.big+'</b>'+(d.sub?'<em>'+d.sub+'</em>':'')+'</div>'+
+  (d.stats&&d.stats.length?'<div class="ms-stats">'+d.stats.map(x=>'<div class="'+(x[2]||'')+'"><b>'+x[0]+'</b><small>'+x[1]+'</small></div>').join('')+'</div>':'')+
+  '<div class="ms-hist"><small>'+(d.histL||'Verlauf')+'</small><div class="ms-hl">'+(h.length?h.map((x,k)=>'<span class="'+(x.cls||'')+(k===0?' new':'')+'">'+x.v+(x.n!=null&&x.n!==''?'<i>'+x.n+'</i>':'')+'</span>').join(''):'<span class="ms-none">noch nichts geworfen</span>')+'</div></div>'+
+  '<div class="ms-darts">'+D.map(x=>'<div class="ms-d'+(x&&x.cls?' '+x.cls:'')+(x?'':' empty')+'">'+(x?'<b>'+x.l+'</b>'+(x.s!=null&&x.s!==''?'<small>'+x.s+'</small>':''):'')+'</div>').join('')+'</div></div>'}
 function mobRows(rows){if(Match.on)rows=rows.slice().sort((a,b)=>mobIdx(a)-mobIdx(b));return '<div class="mrows-list'+(!rows.some(r=>r.hist)?' fill':'')+'">'+rows.map(r=>{const d=(r.darts||[]).slice(0,3);while(d.length<3)d.push(null);const c=r.cells||[];
  const tl=v=>String(v==null?'':v).replace(/<[^>]*>/g,'').length;// Textlänge → .long (kleinere Schrift in großen Zeilen)
  const cell=(x,k)=>'<div class="mr-c c'+k+(x&&tl(x[0])>=4?' long':'')+'">'+(x?'<b>'+x[0]+'</b><small>'+x[1]+'</small>':'')+'</div>';
@@ -5454,6 +5496,9 @@ const Highscore=(()=>{
      hist:scHist((q.vp||[]).map((v,k)=>({n:k+1,v,cls:v>=180?'gd':v>=100?'ok':''})).concat(act&&!S.hold&&S.visit.length?[{n:(q.vp||[]).length+1,v:vs,cls:'live'}]:[]),scLegNo()),
      stats:[['Ø 3-Dart',fmt1(avgL(q))],['Höchste',q.max||'–'],['180',q.n180]]})}).join('');
    $('stage').innerHTML='';$('sideBoard').innerHTML=''}
+  else if(mobG()&&solo){mobMode(1);$('stage').innerHTML=mobSolo({color:p.color,bigL:'Punkte',big:p.pts,sub:S.visit.length?'Diese Aufnahme: '+vs:'',
+   stats:[[Math.max(1,vn)+'/'+S.o.visits,'Aufnahme'],[fmt1(avgL(p)),'Ø 3-Dart'],[p.max||'–','Höchste'],[p.n100+p.n140+p.n180,'100+']],
+   hist:(p.vp||[]).map(v=>({v,cls:v>=180?'gd':v>=100?'ok':v<20?'no':''})),histL:'Aufnahmen',darts:S.visit.map(d=>({l:d.label,s:String(d.v),cls:d.v?'good':'bad'}))})}
   else if(mobG()){mobMode(1);$('stage').innerHTML=mobRows(S.players.map((q,i)=>{const act=i===S.cur,v=act?S.visit:q.last||[];
    return {color:q.color,active:act,big:q.pts,dn:q.darts,name:q.name,darts:v.map(d=>({l:d.label,cls:d.v?'':'bad'})),sum:v.length?v.reduce((a,d)=>a+d.v,0):'–',cells:mobLS(q,[[q.visits+'/'+S.o.visits,'Aufn.'],[q.max||'–','Max']]),avg:'Ø '+fmt1(avgL(q))}}))}
   else{mobMode(0);$('pStrip').classList.toggle('hidden',solo);$('pStrip').innerHTML=S.players.map((q,i)=>stripTile(q,i===S.cur,q.pts,'Ø '+fmt1(avg(q))+' · '+q.visits+'/'+S.o.visits)).join('');
@@ -5517,6 +5562,10 @@ const Sector=(()=>{
      hist:scHist((q.vh||[]).map(x=>({n:x.t===25?'B':x.t,v:x.v,cls:x.v>=3?'gd':x.v>0?'ok':'no'})).concat(act&&S.visit.length?[(v=>({n:S.o.all?'∗':(w=>w===25?'B':w)(tgtV(q.visits-1)),v,cls:!S.hold?'live':v>=3?'gd':v>0?'ok':'no'}))(S.visit.reduce((a,d)=>a+(mv()?d.pts:d.ok?1:0),0))]:[]),scLegNo()),
      stats:[['Sektor',sdtTile(q.sm)],['Quote',pct(q.hits,q.darts).replace(' ','')],mv()?['Treffer',q.hits]:['Marks',q.marks]]})}).join('');
    $('stage').innerHTML='';$('sideBoard').innerHTML=''}
+  else if(mobG()&&solo){mobMode(1);$('stage').innerHTML=mobSolo({color:p.color,bigL:uL(),big:sc(p),sub:S.o.rot>1&&!S.o.all?'noch '+left+' Aufn. auf '+pre(t):'',
+   stats:[[S.o.all?(S.o.nums.length===1?pre(S.o.nums[0]):S.o.nums.length+' Felder'):pre(t),'Ziel','tg'],[vn+'/'+S.o.visits,'Aufnahme'],[pct(p.hits,p.darts),'Quote'],[mv()?p.hits:p.darts,mv()?'Treffer':'Darts']],
+   hist:(p.vh||[]).map(x=>({v:x.v,n:x.t==='∗'||x.t==null?'':pre(x.t),cls:x.v>=3?'gd':x.v>0?'ok':'no'})),histL:'Aufnahmen',
+   darts:S.visit.map(d=>({l:d.label,s:d.ok?(mv()?'+'+d.pts:'✓'):'✗',cls:d.cls}))})}
   else if(mobG()){mobMode(1);$('stage').innerHTML='<div class="ng mhead">'+head+'</div>'+mobRows(S.players.map((q,i)=>({color:q.color,active:i===S.cur,big:sc(q),dn:q.darts,name:q.name,darts:(i===S.cur?S.visit:q.last||[]).map(d=>({l:d.label,cls:d.cls})),sum:pct(q.hits,q.darts),cells:mobLS(q),avg:q.darts+' Darts',note:sdtOn()?sdtTxt(q.sm):null})))}
   else{mobMode(0);$('pStrip').classList.toggle('hidden',solo);$('pStrip').innerHTML=S.players.map((q,i)=>stripTile(q,i===S.cur,sc(q),pct(q.hits,q.darts)+(sdtOn()?' · '+(q.sm||[0,0,0,0]).slice(0,3).join('/'):''))).join('');$('stage').innerHTML='<div class="ng">'+head+'<div class="tb-box">'+board+'</div></div>'}
   $('gMsg').innerHTML='<b style="color:'+p.color+'">'+esc(p.name)+(solo?'':' ist dran')+'</b><span>Ziel: '+(S.o.all?allL():pre(t))+'</span>';
@@ -5547,7 +5596,7 @@ const DblTrain=(()=>{
   let note;if(hit){p.hits++;p.per[k][0]++;note='✓ bleibt'}else if(!nn){note='außen – bleibt'}else{S.ci=Math.min(2,S.ci+1);note='→ '+nm(ch[S.ci])}
   S.visit.push({label:lbl(nn,m),ok:hit,t:k,note,pos:dartPos(nn,m,inn,meta),cls:hit?'good':nn?'bad':'meh'});
   if(S.visit.length>=3){S.hold=true;if(trEndAll(S,S.o.seq.length))S.over=true}return true};
- self.next=()=>{const p=S.players[S.cur];p.last=S.visit;S.visit=[];S.hold=false;S.ci=0;S.cur=(S.cur+1)%n()};
+ self.next=()=>{const p=S.players[S.cur];(p.vh=p.vh||[]).push(S.visit.filter(d=>d.ok).length);p.last=S.visit;S.visit=[];S.hold=false;S.ci=0;S.cur=(S.cur+1)%n()};
  self.finish=()=>{S.over=true;S.hold=false;const s=[...S.players].sort((a,b)=>b.hits-a.hits),rk=rankBy(s,p=>p.hits),w=s[0];
   const legStats={};S.players.forEach(p=>legStats[p.name+'|'+p.color]={hits:p.hits,darts:p.darts});
   const keys=[...new Set(S.players.flatMap(p=>Object.keys(p.per)))];
@@ -5565,6 +5614,9 @@ const DblTrain=(()=>{
   const item=d=>({val:d.label,label:d.note,cls:d.cls});
   if(ad){$('pStrip').innerHTML=solo?'':trCards(S,n(),{sub:q=>'Quote '+pct(q.hits,q.darts),big:q=>q.hits,stats:q=>[['Darts',q.darts],['Quote',pct(q.hits,q.darts)],['Aufn.',q.visits+'/'+S.o.seq.length]],item});
    $('stage').innerHTML='';$('sideBoard').innerHTML=tbSide(p.color,head,board,solo?pvTiles(S.visit.map(item),true,S.hold,null):null)}
+  else if(mobG()&&solo){mobMode(1);$('stage').innerHTML=mobSolo({color:p.color,bigL:'Treffer',big:p.hits,sub:chips,
+   stats:[[nm(t),'Ziel','tg'],[vn+'/'+S.o.seq.length,'Aufnahme'],[pct(p.hits,p.darts),'Quote'],[p.darts,'Darts']],
+   hist:(p.vh||[]).map(v=>({v,n:'✓',cls:v>=3?'gd':v>0?'ok':'no'})),histL:'Aufnahmen',darts:S.visit.map(d=>({l:d.label,s:d.note,cls:d.cls}))})}
   else if(mobG()){mobMode(1);$('stage').innerHTML='<div class="ng mhead">'+head+'</div>'+mobRows(S.players.map((q,i)=>({color:q.color,active:i===S.cur,big:q.hits,dn:q.darts,name:q.name,darts:(i===S.cur?S.visit:q.last||[]).map(d=>({l:d.label,cls:d.cls})),sum:pct(q.hits,q.darts),cells:mobLS(q),avg:q.darts+' Darts'})))}
   else{mobMode(0);$('pStrip').classList.toggle('hidden',solo);$('pStrip').innerHTML=S.players.map((q,i)=>stripTile(q,i===S.cur,q.hits,pct(q.hits,q.darts))).join('');$('stage').innerHTML='<div class="ng">'+head+'<div class="tb-box">'+board+'</div></div>'}
   $('gMsg').innerHTML='<b style="color:'+p.color+'">'+esc(p.name)+(solo?'':' ist dran')+'</b>';
@@ -5612,7 +5664,7 @@ const DblCheck=(()=>{
   if(res){bs(p,st).fin++;p.pend=res;S.hold=true}   // Versuch zu Ende → Aufnahme vorbei, erst Darts ziehen
   if(S.hold||S.visit.length>=3){S.hold=true;if(trEndAll(S,S.o.visits))S.over=true}return true};
  self.next=()=>{const p=S.players[S.cur];p.last=S.visit;S.visit=[];S.hold=false;
-  if(p.pend)fresh(p);
+  if(p.pend){(p.ch=p.ch||[]).push({v:p.path[0],r:p.pend,d:p.ad});fresh(p)}
   const b=blk(p.visits);if(b!==p.blk){if(p.ad&&!p.pend)p.drop++;p.blk=b;fresh(p)}
   S.cur=(S.cur+1)%n()};
  const multi=()=>S.o.nums.length>1;
@@ -5650,6 +5702,9 @@ const DblCheck=(()=>{
   const item=d=>({val:d.label,label:d.note,cls:d.cls});
   if(ad){$('pStrip').innerHTML=solo?'':trCards(S,n(),{sub:q=>q.rest===2?'D1 · noch '+(D1-q.d1):tgtOf(q.rest).dbl?'auf '+tgtOf(q.rest).l:'stellen',big:q=>q.rest,stats:q=>[['Checks',q.co],['CO-Quote',coQ(q)],['Aufn.',q.visits+'/'+S.o.visits]],item});
    $('stage').innerHTML='';$('sideBoard').innerHTML=tbSide(p.color,solo?panel(p,tg,vn):head,board,solo?pvTiles(S.visit.map(item),true,S.hold,null):null)}
+  else if(mobG()&&solo){mobMode(1);$('stage').innerHTML=mobSolo({color:p.color,bigL:'Rest',big:p.rest,sub:aim,
+   stats:[[p.co+'/'+fin(p),'Checkouts','lk'],[coQ(p),'CO-Quote'],[avgD(p),'Ø Darts'],[vn+'/'+S.o.visits,'Aufnahme']],
+   hist:(p.ch||[]).map(x=>({v:x.v,n:x.r==='co'?x.d+' D':x.r==='bust'?'Bust':'✗',cls:x.r==='co'?'ok':'no'})),histL:'Versuche',darts:S.visit.map(d=>({l:d.label,s:d.note,cls:d.cls}))})}
   else if(mobG()){mobMode(1);$('stage').innerHTML='<div class="ng mhead">'+head+'</div>'+mobRows(S.players.map((q,i)=>({color:q.color,active:i===S.cur,big:q.rest,dn:q.darts,name:q.name,darts:(i===S.cur?S.visit:q.last||[]).map(d=>({l:d.label,cls:d.cls})),sum:'✓ '+q.co+' · '+coQ(q),cells:mobLS(q),avg:q.darts+' Darts'})))}
   else{mobMode(0);$('pStrip').classList.toggle('hidden',solo);$('pStrip').innerHTML=S.players.map((q,i)=>stripTile(q,i===S.cur,q.rest,'✓ '+q.co+' · '+coQ(q))).join('');$('stage').innerHTML='<div class="ng">'+head+'<div class="tb-box">'+board+'</div></div>'}
   $('gMsg').innerHTML='<b style="color:'+p.color+'">'+esc(p.name)+(solo?'':' ist dran')+'</b><span>'+(S.hold&&p.pend?'Versuch beendet – erst Darts ziehen, dann geht es von vorne los':'')+'</span>';
@@ -5747,6 +5802,9 @@ const Bulls=(()=>{
      hist:scHist(ghHL().map((v,k)=>({n:k+1,v:v?'+'+v:'0',cls:v?'no':'ok'})),scLegNo()),
      stats:[['Gepunktet',ghHL().filter(v=>v).length+'×'],[S.o.ghR?'Runden':'Aufn.',ghHL().length],['Stand',meS()+':'+ghS()]]}):'');
    $('stage').innerHTML='';$('sideBoard').innerHTML=''}
+  else if(mobG()&&solo){mobMode(1);$('stage').innerHTML=mobSolo({color:p.color,head:ghOn?head:'',bigL:'Punkte',big:p.pts,sub:VIS()?'':'Ziel '+S.o.target,
+   stats:[VIS()?[curV(p)+'/'+S.o.visits,'Aufnahme']:[S.o.target-p.pts>0?S.o.target-p.pts:'✓','Noch','tg'],[pct(p.sb+p.db,p.darts),'Bullquote'],[p.sb,'Single Bull'],[p.db,'Double Bull']],
+   hist:(p.vh||[]).map(v=>({v,cls:v>=4?'gd':v>0?'ok':'no'})),histL:'Aufnahmen',darts:S.visit.map(d=>({l:d.label,s:(d.v?'+'+d.v:'0')+(d.note?' '+d.note:''),cls:d.cls}))})}
   else if(mobG()){mobMode(1);$('stage').innerHTML='<div class="ng mhead">'+head+'</div>'+mobRows(S.players.map((q,i)=>({color:q.color,active:i===S.cur,big:q.pts,dn:q.darts,name:q.name,darts:(i===S.cur?S.visit:q.last||[]).map(d=>({l:d.label,cls:d.cls})),sum:(VIS()?q.visits+'/'+S.o.visits:'/ '+S.o.target)+(TM()?' · Team '+tot():S.o.gh&&!ghOn?' · 👻'+q.gh:'')+' · '+pct(q.sb+q.db,q.darts),cells:mobLS(q),avg:q.darts+' Darts'})).concat(ghOn?[{color:'#9aa7b8',cls:'ghost'+(ghL()?' lead':'')+(ghHit?' hit':''),big:ghS(),name:GN,darts:[],sum:VIS()?'+'+S.o.ghP:'/ '+S.o.target,cells:mobLS({name:GN,color:'#9aa7b8'}),avg:''}]:[]))}
   else{mobMode(0);$('pStrip').classList.toggle('hidden',solo);$('pStrip').innerHTML=S.players.map((q,i)=>stripTile(q,i===S.cur,q.pts,(VIS()?q.visits+'/'+S.o.visits:'/ '+S.o.target)+(TM()?' · Team '+tot()+':'+S.gh+'👻':S.o.gh?' · 👻'+q.gh:'')+' · '+pct(q.sb+q.db,q.darts))).join('')+(ghOn?stripTile({name:GN,color:'#9aa7b8'},false,ghS(),(VIS()?'':'/ '+S.o.target+' · ')+'+'+S.o.ghP+' bei < '+((S.o.ghM||0)+1),' ghost'+(ghHit?' hit':'')):'');$('stage').innerHTML='<div class="ng">'+head+'<div class="tb-box">'+board+'</div></div>'}
   $('gMsg').innerHTML='<b style="color:'+p.color+'">'+esc(p.name)+(solo?'':' ist dran')+'</b>';
