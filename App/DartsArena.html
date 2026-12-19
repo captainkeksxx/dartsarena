@@ -1765,36 +1765,75 @@ body .mr.act .mr-d[data-slot]::after{content:"✎";position:absolute;top:2px;rig
  body:not(.mob) #scrSetup #matchBox{order:5;margin-top:14px}
  body:not(.mob) #scrSetup .col-opt>.startbar{order:6}
 }
+/* ===== Seitenmenü (Band von links, ☰ im Spielmenü) ===== */
+.setup-bar .navbtn{display:inline-flex;align-items:center;gap:10px;padding:6px 8px 6px 4px}
+.navbtn .nb-ico{font-size:1.6rem;line-height:1;color:var(--text)}
+.navbtn .inpill{cursor:pointer}
+.nav-dim{position:fixed;inset:0;z-index:240;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .25s}
+.sidenav{position:fixed;top:0;left:0;bottom:0;z-index:250;width:min(420px,78vw);overflow-y:auto;overscroll-behavior:contain;background:#0b1220;border-right:1px solid var(--line2);box-shadow:12px 0 40px rgba(0,0,0,.5);padding:14px 14px 28px;transform:translateX(-105%);transition:transform .25s ease;visibility:hidden}
+body.navopen .sidenav{transform:none;visibility:visible}
+body.navopen .nav-dim{opacity:1;pointer-events:auto}
+.sn-top{display:flex;align-items:center;justify-content:space-between;margin:0 0 8px}
+.sn-top .brand{font-size:1.25rem}
+.sn-x{font-size:1.2rem;padding:6px 12px}
+.sn-sec{background:var(--glass);border:1px solid var(--line);border-radius:18px;padding:12px;margin-top:10px}
+.sn-h{font-weight:800;font-size:.95rem;margin:0 0 8px;color:var(--text)}
+.sn-sec .segsw{padding:4px;border-radius:14px}
+.sn-sec .segsw button{padding:10px 4px;border-radius:10px}
+.sn-sec .segsw button b{font-size:1rem}
+.sn-sec .help{margin-top:8px;font-size:.8rem}
+.sn-addr{display:flex;align-items:center;gap:6px}
+.sn-addr input{min-width:0}
+.sn-addr #adHost{flex:3}.sn-addr #adPort{flex:1;max-width:92px}
+.sn-btn{width:100%;margin-top:8px}
+.sidenav .handysw{margin:0}
+.sidenav .handysw .segsw{max-width:none}
+.sidenav .handysw .segsw button{flex-direction:column;gap:3px;padding:10px 4px}
+.sidenav .handysw .segsw button small{font-size:.74rem}
+.sidenav .share-in{padding:0;gap:12px;flex-wrap:nowrap;align-items:center}
+.sidenav #qr img{width:116px;height:116px;display:block}
+.sn-share{flex:1;min-width:0}
+.sidenav .share-url{font-size:1.15rem}
+.sidenav .check{margin:0}
+body:not(.in-ad) #adBox{display:none}
 </style>
 </head>
 <body>
 <main>
 <header><div class="brand">DARTS <span>ARENA</span></div><div class="tag">X01 · Cricket · Killer · 121 · Golf · Dartfell …</div></header>
 
-<!-- 1. Eingabe: Autodarts oder Manuell -->
-<section id="scrStart">
- <h1>Wie wird geworfen?</h1><p>Wähle zuerst die Eingabe – danach geht es zu Spielern und Spiel.</p>
- <div class="startpick" id="inputSw">
-  <button type="button" data-v="manual"><span class="ico">✋</span><b>Manuell</b><small>Eingabe per Tastenfeld auf Handy oder Tablet</small></button>
-  <button type="button" data-v="autodarts"><span class="ico">🎥</span><b>Autodarts</b><small>Würfe werden automatisch erkannt – große Anzeige für den Bildschirm am Board</small></button>
+<!-- Seitenmenü (☰ oben links im Spielmenü): Eingabe, Autodarts-Adresse, Handyansicht, Handy/Tablet + Spiegeln -->
+<div class="nav-dim" id="navDim"></div>
+<aside class="sidenav" id="sideNav" aria-hidden="true">
+ <div class="sn-top"><div class="brand">DARTS <span>ARENA</span></div><button type="button" class="ghost sn-x" id="navClose" aria-label="Menü schließen">✕</button></div>
+ <div class="sn-sec" id="inputSec"><div class="sn-h">🎯 Eingabe</div>
+  <div class="segsw" id="inputSw">
+   <button type="button" data-v="manual"><b>✋ Manuell</b><small>Tastenfeld</small></button>
+   <button type="button" data-v="autodarts"><b>🎥 Autodarts</b><small>automatisch</small></button>
+  </div>
+  <div class="help" id="inputHelp"></div>
  </div>
- <div class="handysw" id="handySw"><span>📱 Handy</span><div class="segsw"><button type="button" data-v="1"><b>Ja</b><small>kompakt</small></button><button type="button" data-v="0"><b>Nein</b><small>groß</small></button></div></div>
- <details class="share" id="adBox"><summary>🎥 Autodarts-Verbindung</summary>
-  <label for="adUrl">Autodarts-Adresse</label>
-  <div class="row"><input id="adUrl" placeholder="automatisch" spellcheck="false" autocomplete="off" style="flex:2"><button class="secondary" id="adTest" style="flex:1">Testen</button></div>
-  <div class="help">Leer lassen = automatisch: über <b>darts_server.py</b> (empfohlen, klappt auch auf Handy/Tablet) oder direkt <b>localhost:3180</b>. Die Würfe kommen live per WebSocket (<code>/api/events</code>), <code>/api/state</code> dient als Rückfall. Nur ausfüllen, wenn Autodarts auf einem anderen PC läuft, z. B. <b>192.168.0.20:3180</b>.</div>
+ <div class="sn-sec" id="adBox"><div class="sn-h">🎥 Autodarts-Adresse</div>
+  <div class="sn-addr"><input id="adHost" placeholder="automatisch" spellcheck="false" autocomplete="off" autocapitalize="off" inputmode="url" aria-label="IP-Adresse"><span>:</span><input id="adPort" placeholder="3180" inputmode="numeric" autocomplete="off" aria-label="Port"></div>
+  <input type="hidden" id="adUrl">
+  <button type="button" class="secondary sn-btn" id="adTest">Verbindung testen</button>
   <div class="adtest hidden" id="adTestOut"></div>
-  <div style="height:12px"></div>
- </details>
- <details class="share" id="shareBox"><summary>📱 Auf Handy / Tablet öffnen</summary>
-  <div class="share-in"><div id="qr"></div><div style="flex:1;min-width:200px"><div class="share-url" id="shareUrl">…</div><div class="help" id="shareHelp"></div>
-   <label class="check"><input type="checkbox" id="mirrorOn" checked> 🔗 Geräte spiegeln – alle Geräte zeigen dasselbe Spiel</label><div class="help" id="mirrorInfo"></div></div></div>
- </details>
-</section>
+  <div class="help">Leer = automatisch über <b>darts_server.py</b> bzw. <b>localhost:3180</b>. Nur ausfüllen, wenn Autodarts auf einem anderen PC läuft, z. B. <b>192.168.0.20</b> : <b>3180</b>.</div>
+ </div>
+ <div class="sn-sec"><div class="sn-h">📱 Handyansicht</div>
+  <div class="handysw" id="handySw"><div class="segsw"><button type="button" data-v="1"><b>Ja</b><small>kompakt</small></button><button type="button" data-v="0"><b>Nein</b><small>groß</small></button></div></div>
+ </div>
+ <div class="sn-sec" id="shareBox"><div class="sn-h">📲 Auf Handy / Tablet öffnen</div>
+  <div class="share-in"><div id="qr"></div><div class="sn-share"><div class="share-url" id="shareUrl">…</div><div class="help" id="shareHelp"></div></div></div>
+ </div>
+ <div class="sn-sec" id="mirrorBox"><div class="sn-h">🔗 Andere Geräte</div>
+  <label class="check"><input type="checkbox" id="mirrorOn" checked> Geräte spiegeln – alle Geräte zeigen dasselbe Spiel</label><div class="help" id="mirrorInfo"></div>
+ </div>
+</aside>
 
 <!-- 2. Spieler + Spiel auf einer Seite -->
-<section id="scrSetup" class="hidden stage-pick">
- <div class="setup-bar"><button class="ghost" id="backStart">← Eingabe</button><span class="inpill" id="inputPill"></span></div>
+<section id="scrSetup" class="stage-pick">
+ <div class="setup-bar"><button type="button" class="ghost navbtn" id="navOpen" aria-label="Menü: Eingabe und Verbindung"><span class="nb-ico">☰</span><span class="inpill" id="inputPill"></span></button></div>
  <div class="setup-grid">
   <div class="col-pl">
    <h2>Spieler</h2>
@@ -2285,8 +2324,8 @@ const PCOL=['#ff8a3d','#3da9ff','#3dffb4','#ffd23d','#c45cff','#ff4d8d','#a3e635
 const ORDER=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
 let toastTimer=null;
 function toast(msg,type='good',remote){if(!remote)Sync.fx('toast',[msg,type]);const t=$('toast');t.textContent=msg;t.className=type==='good'?'':type;void t.offsetWidth;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),1800)}
-const screens=['scrStart','scrSetup','scrGame','scrFinished'];
-function show(id){$('toast').classList.remove('show');screens.forEach(s=>$(s).classList.toggle('hidden',s!==id));document.body.classList.toggle('playing',id==='scrGame');document.body.classList.toggle('finished',id==='scrFinished');
+const screens=['scrSetup','scrGame','scrFinished'];
+function show(id){if(!screens.includes(id))id='scrSetup';if(id!=='scrSetup')Nav.close();$('toast').classList.remove('show');screens.forEach(s=>$(s).classList.toggle('hidden',s!==id));document.body.classList.toggle('playing',id==='scrGame');document.body.classList.toggle('finished',id==='scrFinished');
  if(id!=='scrGame'){AD.stop();closeSheet();wakeOff()}else wakeOn();syncAdDown();window.scrollTo(0,0);Sync.dirty();if(id==='scrSetup')setStage('pick')}
 // Bildschirm im Spiel anlassen (Wake Lock – nur über https oder localhost verfügbar)
 const WL={s:null};
@@ -2483,13 +2522,23 @@ $('addPlayer').onclick=()=>{roster.push('Spieler '+(roster.length+1));pcolors.pu
 renderRoster();
 
 let inputMode=store.get('input','manual');
-function syncInputSw(){$('inputSw').querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.v===inputMode));$('inputPill').textContent=inputMode==='autodarts'?'🎥 Autodarts':'✋ Manuell'}
-$('inputSw').querySelectorAll('button').forEach(b=>b.onclick=()=>{inputMode=b.dataset.v;store.set('input',inputMode);syncInputSw();validateMode();show('scrSetup')});
-$('backStart').onclick=()=>show('scrStart');
-$('adUrl').value=store.get('adUrl','');
-$('adUrl').onchange=()=>{store.set('adUrl',$('adUrl').value.trim());AD.url=null};
+function syncInputSw(){$('inputSw').querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.v===inputMode));$('inputPill').textContent=inputMode==='autodarts'?'🎥 Autodarts':'✋ Manuell';
+ $('inputHelp').textContent=inputMode==='autodarts'?'Würfe werden automatisch erkannt – große Anzeige für den Bildschirm am Board.':'Eingabe per Tastenfeld auf Handy, Tablet oder PC.';document.body.classList.toggle('in-ad',inputMode==='autodarts')}
+$('inputSw').querySelectorAll('button').forEach(b=>b.onclick=()=>{inputMode=b.dataset.v;store.set('input',inputMode);syncInputSw();validateMode()});
+// Seitenmenü (Band von links, ☰ oben links im Spielmenü)
+var Nav={isOpen:()=>document.body.classList.contains('navopen'),
+ open(){document.body.classList.add('navopen');$('sideNav').setAttribute('aria-hidden','false')},
+ close(){if(!Nav.isOpen())return;document.body.classList.remove('navopen');$('sideNav').setAttribute('aria-hidden','true');if(document.activeElement&&$('sideNav').contains(document.activeElement))document.activeElement.blur()}};
+$('navOpen').onclick=()=>Nav.open();$('navClose').onclick=()=>Nav.close();$('navDim').onclick=()=>Nav.close();
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&Nav.isOpen())Nav.close()});
+// Autodarts-Adresse: IP + Port → darts.adUrl („host:port“, leer = automatisch)
+function adSplit(u){u=(u||'').trim();const m=u.match(/^([^:\/]+):(\d+)\/?$/);return m?[m[1],m[2]]:[u,'']}
+function adJoin(){const h=$('adHost').value.trim(),p=$('adPort').value.trim().replace(/\D/g,'');return h?(p&&!/:\d+\/?$/.test(h)?h.replace(/\/+$/,'')+':'+p:h):''}
+function adSave(){$('adUrl').value=adJoin();store.set('adUrl',$('adUrl').value);AD.url=null}
+{const [h,p]=adSplit(store.get('adUrl',''));$('adHost').value=h;$('adPort').value=p;$('adUrl').value=adJoin()}
+$('adHost').onchange=adSave;$('adPort').onchange=adSave;
 $('adTest').onclick=async()=>{
- store.set('adUrl',$('adUrl').value.trim());AD.url=null;
+ adSave();
  const o=$('adTestOut');o.className='adtest';o.textContent='Verbinde …';
  const r=await AD.probe();
  if(r&&r.ws){o.className='adtest ok';o.textContent='✓ WebSocket verbunden: '+r.ws+(r.st?' · Status: '+(r.st.status||'–')+' · '+(r.st.throws||[]).length+' Dart(s) auf dem Board':'')}
@@ -6655,7 +6704,7 @@ GFX.help();
 (function(){if(!location.protocol.startsWith('http'))return;
  let base=null,pending=false,bar=null;
  const sig=r=>(r.headers.get('Last-Modified')||'')+'|'+(r.headers.get('Content-Length')||'');
- const busy=()=>document.body.classList.contains('playing')||document.body.classList.contains('finished');
+ const busy=()=>document.body.classList.contains('playing')||document.body.classList.contains('finished')||document.body.classList.contains('navopen');
  function tryReload(){if(pending&&!busy())location.reload()}
  function hint(){if(bar)return;bar=document.createElement('div');
   bar.style.cssText='position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:9999;background:#1f2a33;color:#fff;border:1px solid #3fb68b;border-radius:12px;padding:8px 12px;font:600 14px system-ui,sans-serif;display:flex;gap:10px;align-items:center;box-shadow:0 4px 16px rgba(0,0,0,.4)';
@@ -6719,25 +6768,30 @@ if(/debug/.test(location.hash)){const box=document.createElement('pre');box.styl
    'AD: läuft='+AD.running+' verb='+AD.connected+' ws='+AD.wsOk+' wsWürfe='+AD.wsThrows+' http='+AD.httpOk+' url='+AD.url,
    'AD: bm='+AD.bm+' status='+AD.status+' board='+AD.local.length+' übernommen='+AD.applied.length+' warteLeer='+AD.waitEmpty+' TO='+AD.to].join('\n')},700)}
 // Aus der Handy-App geöffnet (?app=1): Autodarts ist schon gewählt → direkt ins Spielmenü
-if(appStart&&$('scrStart')&&!$('scrStart').classList.contains('hidden')){const b=document.querySelector('#inputSw [data-v="autodarts"]');if(b)b.click()}
-// Handy-Zurücktaste = eine Seite zurück (Fenster zu → im Spiel „Spiel beenden?“ → Endscreen → Spielauswahl → Start → Seite verlassen)
+if(appStart){const b=document.querySelector('#inputSw [data-v="autodarts"]');if(b)b.click()}
+// Erster Start (noch keine Eingabe gewählt): Seitenmenü einmal offen zeigen
+else if(localStorage.getItem('darts.input')==null)setTimeout(()=>Nav.open(),300);
+// Handy-Zurücktaste = eine Seite zurück (Fenster/Seitenmenü zu → im Spiel „Spiel beenden?“ → Endscreen → Spielmenü → Seite verlassen)
 (function(){
  const vis=id=>{const e=document.getElementById(id);return e&&!e.classList.contains('hidden')};
- const cur=()=>['scrGame','scrFinished','scrSetup','scrStart'].find(vis)||'scrStart';
+ const cur=()=>['scrGame','scrFinished','scrSetup'].find(vis)||'scrSetup';
  const dlg=()=>[...document.querySelectorAll('.dialog:not(.hidden)')].filter(d=>d.id!=='legDialog');
- const atRoot=()=>cur()==='scrStart'&&!dlg().length&&!vis('sheet');
+ const atRoot=()=>cur()==='scrSetup'&&!(isDesk()&&setupStage==='conf')&&!Nav.isOpen()&&!dlg().length&&!vis('sheet');
+ window.daAtRoot=atRoot;
  let armed=false;
  function arm(){if(!armed&&!atRoot()){history.pushState({da:1},'');armed=true}}
  function back(){
   const d=dlg();if(d.length){const x=d[d.length-1];if(x.id==='confirmDialog')$('confirmNo').click();else x.classList.add('hidden');return}
   if(vis('sheet')){closeSheet();return}
+  if(Nav.isOpen()){Nav.close();return}
   const s=cur();
   if(s==='scrGame'){if(vis('legDialog'))return;$('gMenu').click();return}
   if(s==='scrFinished'){$('finModes').click();return}
-  if(s==='scrSetup'){if(isDesk()&&setupStage==='conf')setStage('pick');else show('scrStart')}
+  if(s==='scrSetup'){if(isDesk()&&setupStage==='conf')setStage('pick')}
  }
  addEventListener('popstate',()=>{armed=false;back();setTimeout(arm,0)});
  const _show=show;show=function(){const r=_show.apply(this,arguments);setTimeout(arm,0);return r};
+ const _nopen=Nav.open;Nav.open=function(){_nopen.apply(Nav,arguments);setTimeout(arm,0)};
  document.addEventListener('click',()=>setTimeout(arm,0),true);
  history.replaceState({da:0},'');arm();
 })();
