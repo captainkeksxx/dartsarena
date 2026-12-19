@@ -2,8 +2,13 @@
 """Baut die GitHub-Pages-Fassung (Handy-App) aus der normalen DartsArena.html.
 
   python pwa/build.py App/DartsArena.html _site
+  python pwa/build.py App/DartsArena.html _apk --apk <Inhalts-Version>   (Android-App, siehe android-app/)
 
 Läuft automatisch über GitHub Actions (.github/workflows/handy-app.yml) bei jeder Änderung.
+
+Mit --apk entsteht die Fassung für die Android-App (android-app/): kein Manifest/Service Worker,
+Autodarts verbindet sich direkt mit dem PC (http://PC:8780 → adUrl) statt die PC-Seite zu öffnen,
+Inhalte aktualisieren sich selbst (Live-Update über GitHub Pages /apk/version.json).
 
 Die Original-HTML bleibt unverändert. In der Kopie:
   - Manifest + Service Worker (installierbar, offline)
@@ -12,9 +17,14 @@ Die Original-HTML bleibt unverändert. In der Kopie:
   - Handy-Zurücktaste = Seite zurück, kein erzwungenes Vollbild in der installierten App
   - Startseite: Autodarts = zum PC wechseln (PC-Adresse wird auf dem Gerät gemerkt), Manuell = hier auf dem Gerät
 """
-import shutil, sys, os
+import shutil, sys, os, json
 
-src, out = sys.argv[1], sys.argv[2]
+args = sys.argv[1:]
+APK = None
+if '--apk' in args:
+    i = args.index('--apk'); APK = args[i + 1]; del args[i:i + 2]
+src, out = args[0], args[1]
+PAGES = 'https://captainkeksxx.github.io/dartsarena/apk/'
 s = open(src, encoding='utf-8').read()
 
 HEAD = ('<link rel="manifest" href="manifest.webmanifest">\n'
@@ -72,7 +82,11 @@ PCLINK = """<style>
   bA.querySelector('small').innerHTML=a?'Über deinen PC <b>'+a.host+(a.port&&a.port!=8780?':'+a.port:'')+'</b>':'Über deinen PC im WLAN – Adresse einmal eintragen';
   ad.style.display=a&&box.classList.contains('hidden')?'':'none'}
  function edit(){const a=get()||{};document.getElementById('pcHost').value=a.host||'';document.getElementById('pcPort').value=a.port&&a.port!=8780?a.port:'';box.classList.remove('hidden');grp.classList.add('open');label()}
- bA.onclick=()=>{const a=get();if(a)location.href=url(a);else edit()};
+ const APK=!!window.DA_APK,orig=bA.onclick;
+ // Android-App: kein Seitenwechsel – Würfe direkt vom PC-Server holen (adUrl), dann normal ins Spielmenü
+ function go(a){if(!APK){location.href=url(a);return}
+  const u='http://'+a.host+':'+(a.port||8780);$('adUrl').value=u;store.set('adUrl',u);AD.url=null;orig.call(bA)}
+ bA.onclick=()=>{const a=get();if(a)go(a);else edit()};
  let lp=null;bA.addEventListener('pointerdown',()=>{lp=setTimeout(()=>{lp='x';edit()},650)});
  ['pointerup','pointerleave','pointercancel'].forEach(t=>bA.addEventListener(t,()=>{if(lp&&lp!=='x')clearTimeout(lp)}));
  bA.addEventListener('click',e=>{if(lp==='x'){lp=null;e.stopImmediatePropagation();e.preventDefault()}},true);
@@ -82,7 +96,7 @@ PCLINK = """<style>
   const m=h.match(/^(.*):(\\d+)$/);if(m){h=m[1];pt=pt||m[2]}
   if(!h){document.getElementById('pcHost').focus();return}
   connect(h,pt)};
- function connect(h,pt){const a={host:h,port:+pt||8780};localStorage.setItem(K,JSON.stringify(a));box.classList.add('hidden');grp.classList.remove('open');label();location.href=url(a)}
+ function connect(h,pt){const a={host:h,port:+pt||8780};localStorage.setItem(K,JSON.stringify(a));box.classList.add('hidden');grp.classList.remove('open');label();go(a)}
  // QR-Code scannen: eingebauter BarcodeDetector (Android/Chrome), sonst jsqr.js (z. B. iPad)
  function parse(t){t=(t||'').trim();try{const u=new URL(t);if(/^https?:$/.test(u.protocol)&&u.hostname)return {h:u.hostname,p:u.port||(u.protocol==='http:'?'80':'443')}}catch(e){}
   const m=t.match(/^([\\w.-]+)(?::(\\d+))?\\/?$/);return m?{h:m[1],p:m[2]||''}:null}
@@ -114,10 +128,54 @@ PCLINK = """<style>
 </script>
 """
 
+APKHEAD = """<script>
+// Android-App (android-app/): Kennung + Inhalts-Version; kein erzwungenes Vollbild (wie aus der Handy-App geöffnet)
+window.DA_APK={web:%s,pages:%s};try{sessionStorage.setItem('darts.fromApp','1')}catch(e){}
+</script>
+</head>"""
+
+APKUPD = r"""<style>
+#apkHint{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:9999;background:#1f2a33;color:#fff;border:1px solid #3fb68b;border-radius:12px;padding:8px 12px;font:600 14px system-ui,sans-serif;display:flex;gap:10px;align-items:center;box-shadow:0 4px 16px rgba(0,0,0,.4);width:max-content;max-width:94vw}
+#apkHint button{font:inherit;padding:6px 10px;border-radius:8px;border:0;background:#3fb68b;color:#08130e}
+#apkHint button.x{background:none;color:#9aa;padding:6px 4px}
+</style>
+<script>
+// Android-App: Live-Update der Inhalte (GitHub Pages /apk/version.json + bundle-<v>.zip, Plugin LiveUpdate)
+// Neue Inhalte werden im Hintergrund geladen und übernommen, sobald gerade kein Spiel läuft (wie das Auto-Update am PC).
+// Braucht die App selbst ein Update (neue native Teile), erscheint ein Hinweis mit Download-Knopf.
+(function(){
+ const C=window.Capacitor,A=window.DA_APK;if(!C||!C.nativePromise||!A)return;
+ const P=(m,o)=>C.nativePromise('LiveUpdate',m,o||{});
+ P('ready').catch(()=>{});
+ const busy=()=>document.body.classList.contains('playing')||document.body.classList.contains('finished');
+ let next=null,last=0,shown=false;
+ function apply(){if(next&&!busy())P('reload').catch(()=>{})}
+ function apkHint(j){if(shown)return;shown=true;const d=document.createElement('div');d.id='apkHint';
+  d.innerHTML='📲 Neue App-Version <button type="button">Laden</button><button type="button" class="x">✕</button>';
+  const [b,x]=d.querySelectorAll('button');b.onclick=()=>{location.href=j.apkUrl};x.onclick=()=>d.remove();document.body.appendChild(d)}
+ async function check(){
+  if(Date.now()-last<60000)return;last=Date.now();
+  try{
+   const j=await (await fetch(A.pages+'version.json?t='+Date.now(),{cache:'no-store'})).json();
+   try{const v=await C.nativePromise('App','getInfo',{});if(j.apk&&j.apkUrl&&(+v.build||0)<j.apk)apkHint(j)}catch(e){}
+   if(!j.web||!j.zip||j.web===A.web||j.web===next)return;
+   if(j.minApk){try{const v=await C.nativePromise('App','getInfo',{});if((+v.build||0)<j.minApk)return}catch(e){return}}
+   try{await P('downloadBundle',{url:A.pages+j.zip,bundleId:j.web})}
+   catch(e){const b=await P('getBundles').catch(()=>null);if(!b||!(b.bundleIds||[]).includes(j.web))return}
+   await P('setNextBundle',{bundleId:j.web});next=j.web;apply();
+  }catch(e){}
+ }
+ new MutationObserver(apply).observe(document.body,{attributes:true,attributeFilter:['class']});
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')check()});
+ setTimeout(check,1500);setInterval(check,10*60000);
+})();
+</script>
+"""
+
 REPL = [
-    ('</head>', HEAD),
-    # Update-Prüfung: relativ statt Server-Wurzel
-    ("fetch('/',{method:'HEAD',cache:'no-store'})", "fetch('./',{method:'HEAD',cache:'no-store'})"),
+    ('</head>', HEAD if not APK else APKHEAD % (json.dumps(APK), json.dumps(PAGES))),
+    # Update-Prüfung: relativ statt Server-Wurzel (Android-App: eigenes Live-Update, s. APKUPD)
+    ("fetch('/',{method:'HEAD',cache:'no-store'})", "fetch('./',{method:'HEAD',cache:'no-store'})" if not APK else "Promise.reject(0)"),
     # Spiegelung nur mit darts_server.py
     ("const want=()=>location.protocol.startsWith('http')&&store.get('mirror',true);", "const want=()=>false;"),
     ("if(!location.protocol.startsWith('http')){$('mirrorOn').disabled=true;mirrorInfo('Nur wenn die Seite über darts_server.py geöffnet ist.')}",
@@ -131,7 +189,7 @@ REPL = [
 i = s.rfind('</body>')
 if i < 0:
     sys.exit('</body> fehlt')
-s = s[:i] + PCLINK + '</body>' + s[i + len('</body>'):]
+s = s[:i] + PCLINK + (APKUPD if APK else '') + '</body>' + s[i + len('</body>'):]
 
 for a, b in REPL:
     n = s.count(a)
@@ -142,9 +200,11 @@ for a, b in REPL:
 os.makedirs(out, exist_ok=True)
 open(os.path.join(out, 'index.html'), 'w', encoding='utf-8').write(s)
 here = os.path.dirname(os.path.abspath(__file__))  # pwa/: Manifest, sw.js, Icons
-for f in ('manifest.webmanifest', 'sw.js', 'icon-192.png', 'icon-512.png', 'jsqr.js'):
+files = ('icon-192.png', 'icon-512.png', 'jsqr.js') if APK else ('manifest.webmanifest', 'sw.js', 'icon-192.png', 'icon-512.png', 'jsqr.js')
+for f in files:
     a, b = os.path.join(here, f), os.path.join(out, f)
     if os.path.abspath(a) != os.path.abspath(b):
         shutil.copy(a, b)
-open(os.path.join(out, '.nojekyll'), 'w').close()
+if not APK:
+    open(os.path.join(out, '.nojekyll'), 'w').close()
 print('Fertig:', out)

@@ -1,0 +1,61 @@
+name: Android-App bauen
+
+# Baut die Android-App (APK) aus android-app/ und App/DartsArena.html und stellt sie unter
+#   https://github.com/captainkeksxx/dartsarena/releases/download/android-app/DartsArena.apk
+# bereit. Neue Inhalte (HTML) braucht keine neue APK – die App lädt sie selbst nach (Live-Update über
+# GitHub Pages, siehe handy-app.yml). Neu bauen nur, wenn sich android-app/ ändert (dann VERSION erhöhen).
+
+on:
+  push:
+    branches: [main, 'claude/**']
+    paths: ['android-app/**', '.github/workflows/android-app.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-app
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Web-Inhalt + Android-Projekt
+        working-directory: android-app
+        run: |
+          python3 ../pwa/build.py ../App/DartsArena.html www --apk "${GITHUB_SHA::12}"
+          npm install --no-audit --no-fund
+          npx cap add android
+          npx cap sync android
+          pip install --quiet pillow
+          python3 prepare.py .
+      - name: APK bauen
+        working-directory: android-app/android
+        run: |
+          mkdir -p ~/.android && cp ../debug.keystore ~/.android/debug.keystore
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/DartsArena.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DartsArena-apk
+          path: DartsArena.apk
+      - name: Als Download bereitstellen (Release „android-app“)
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(cat android-app/VERSION)
+          gh release view android-app >/dev/null 2>&1 || gh release create android-app --title "DartsArena Android-App" --notes "wird automatisch gebaut" --target "$GITHUB_SHA"
+          gh release upload android-app DartsArena.apk --clobber
+          gh release edit android-app --title "DartsArena Android-App (Version 1.$V)" --notes "App-Version 1.$V · Stand ${GITHUB_SHA::7} · $(date -u +%Y-%m-%d). Installieren: DartsArena.apk auf dem Handy öffnen. Inhalte aktualisieren sich in der App selbst."

@@ -3,7 +3,7 @@ name: Handy-App bauen
 on:
   push:
     branches: [main]
-    paths: ['App/DartsArena.html', 'pwa/**', '.github/workflows/handy-app.yml']
+    paths: ['App/DartsArena.html', 'pwa/**', 'android-app/VERSION', '.github/workflows/handy-app.yml']
   workflow_dispatch:
 
 permissions:
@@ -24,6 +24,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 pwa/build.py App/DartsArena.html _site
+      - name: Inhalte für die Android-App (Live-Update, /apk/)
+        run: |
+          V="${GITHUB_SHA::12}"
+          python3 pwa/build.py App/DartsArena.html _apk --apk "$V"
+          mkdir -p _site/apk
+          (cd _apk && zip -qr "../_site/apk/bundle-$V.zip" .)
+          A=$(cat android-app/VERSION)
+          printf '{"web":"%s","zip":"bundle-%s.zip","apk":%s,"minApk":1,"apkUrl":"https://github.com/%s/releases/download/android-app/DartsArena.apk"}\n' "$V" "$V" "$A" "$GITHUB_REPOSITORY" > _site/apk/version.json
+          cat _site/apk/version.json
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
