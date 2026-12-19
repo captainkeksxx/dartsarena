@@ -2935,8 +2935,9 @@ function startShell(game){
  $('scrGame').style.cssText='';$('side').style.cssText='';$('pStrip').style.cssText='';
  $('legDialog').classList.add('hidden');
  Shell.gid=Sync.id+':'+Date.now();Shell.starter=Sync.id;
- if(ad)AD.stop();show('scrGame');rebuildPad();renderShell();
- if(ad)Sync.ensureAD();
+ // Autodarts-Logik hängt an der Eingabe, nicht am Layout (auch Handy-Layout „adm“ hört auf Autodarts)
+ if(inputMode==='autodarts')AD.stop();show('scrGame');rebuildPad();renderShell();
+ if(inputMode==='autodarts')Sync.ensureAD();
  if(Shell.freshAD){Shell.freshAD=false;if(inputMode==='autodarts')AD.cleanStart()}
 }
 // Layout/Klassen für ein Spiel setzen, ohne den Stand zurückzusetzen (Spiegelung)
