@@ -81,6 +81,9 @@ Seit 18.12.2026 ist jede Änderung ein **Git-Commit** im Repo – alte Stände h
 2. `Darts-Starten.bat` doppelklicken (Linux/macOS: `sh darts-starten.sh`). Braucht Python 3. Autostart: `Autostart\Autostart-einrichten.bat` bzw. `sh Autostart/autostart-einrichten.sh` → Option 1.
 3. Der Browser öffnet `http://localhost:8780`. Die Seite startet direkt im Spielmenü; einmal oben links ☰ antippen und unter „Eingabe“ **Autodarts** wählen (wird gemerkt).
 4. Handy/Tablet können zusätzlich über die Adresse bzw. den QR-Code im Seitenmenü (☰ → „Auf Handy / Tablet öffnen“) mitlaufen (Spiegelung).
+5. **Monitor per Handy umschalten (ohne Maus/Tastatur am PC):** Der Server startet selbst **Chrome bzw. Edge im Vollbild** (eigenes Profil im Ordner `.browser`, Tabs: DartsArena + `play.autodarts.io` im Hintergrund vorgeladen). Am Handy (PC-Seite im Browser oder Android-App mit PC-Adresse) im Seitenmenü ☰ → **„🖥️ Monitor am PC“**: **🎯 DartsArena / 🎥 Autodarts** schaltet den Monitor sofort um (beide Seiten bleiben geladen). **🖐️ Fernbedienung** zeigt den PC-Bildschirm am Handy: Antippen = Klick am PC, Wischen = Scrollen, Text-Feld + „Senden“ tippt am PC (⌫ ⇥ ⏎, ← zurück, ⟳ neu laden). Damit einmal bei Autodarts anmelden (bleibt im Profil gespeichert) und dort Spiele bedienen.
+   - Startet am Handy ein DartsArena-Spiel (Spiegeln an), während der Monitor Autodarts zeigt, schaltet er von selbst auf DartsArena zurück.
+   - Browser am PC zu/abgestürzt → Knopf am Handy startet ihn neu. Kein Chrome/Edge/Chromium/Brave gefunden → wie früher der Standardbrowser, dann ohne Umschalten (Kasten ausgeblendet). Ohne Monitor (`DARTS_NO_BROWSER`) ebenfalls ausgeblendet.
 
 ### 3.2 Ohne Monitor (Mini-PC als Host, Tablet/Handy als Bildschirm)
 1. Auf dem PC `Darts-Starten-ohne-Monitor.bat` starten (Linux/macOS: `sh darts-starten-ohne-monitor.sh`). Kein Browser am PC, aber **immer ein sichtbares Fenster** (cmd bzw. Terminal): daran erkennt man, dass der Server läuft, und Fenster schließen = Server (und Auto-Update) beendet. Stürzt der Server ab, startet er nach 5 s neu. Läuft er schon (Port belegt), beendet sich das Fenster.
@@ -109,7 +112,9 @@ Seit 18.12.2026 ist jede Änderung ein **Git-Commit** im Repo – alte Stände h
 - Andere Quelle (z. B. ein Fork): Umgebungsvariable `DARTS_REPO=besitzer/repo`.
 
 ### 3.4 Server-Einstellungen (Umgebungsvariablen)
-`DARTS_PORT` (Standard 8780) · `AUTODARTS_URL` (Standard `http://localhost:3180`) · `DARTS_NO_BROWSER=1` (kein Browser beim Start).
+`DARTS_PORT` (Standard 8780) · `AUTODARTS_URL` (Standard `http://localhost:3180`) · `DARTS_NO_BROWSER=1` (kein Browser beim Start) · `DARTS_BROWSER=<pfad>` (bestimmter Browser) bzw. `default` (Standardbrowser wie früher, ohne Umschalten) · `DARTS_KIOSK=0` (normales Fenster statt Vollbild) · `AUTODARTS_WEB` (Standard `https://play.autodarts.io`) · `DARTS_CDP_PORT` (DevTools-Port des Monitor-Browsers, Standard 9333, nur 127.0.0.1).
+
+**Monitor-Steuerung (`/screen`, Server):** `GET /screen` → `{browser, active: arena|autodarts|other, tabs}` (sichtbarer Tab per `document.visibilityState`); `POST /screen {to}` aktiviert den Tab (`/json/activate`, fehlt er → `Target.createTarget`; Browser zu → neu starten); `GET /screen/shot[?b64=1]` = JPEG des sichtbaren Tabs (`Page.captureScreenshot`); `POST /screen/input {t: click|wheel|text|key|reload|back}` (x/y/dy als Anteil der Fenstergröße → `Input.dispatchMouseEvent`/`insertText`/`dispatchKeyEvent`). Eigener kleiner WebSocket-Client (`CDP`, nur Standardbibliothek). CORS wie `/sync`.
 
 ---
 
@@ -394,6 +399,7 @@ Ausführliche technische Einträge: `CLAUDE (2).md`.
 | 19.12.2026 | **Android-App 1.2: Verbindung zum PC** (Mo: Autodarts verband nicht): targetSdk 36 statt 37 (Android 17 sperrt sonst das Heimnetz ohne Extra-Berechtigung), Verbindungsprüfung mit Fehlertext beim Tipp auf „Autodarts“. | Commit |
 | 19.12.2026 | **Android-App (APK)** (Mo): eigene App für Android (Capacitor-Hülle, `android-app/`, Workflow `android-app.yml`, Download im Release `android-app`). Autodarts ohne Seitenwechsel direkt über die PC-Adresse (`adUrl`), Inhalte aktualisieren sich selbst (Live-Update über GitHub Pages `/apk/`), Bildschirm bleibt an. Server: CORS für `/api/*`, `/info.json`, `/sync` + `OPTIONS`. Siehe 3.6. | Commit |
 | 19.12.2026 | **Korrektur eine Runde lang** (Mo, überall: Autodarts PC/Handy, manuell PC/Handy): leeres Feld des Werfers antippen = Dart nachtragen (auch vor dem 1. Dart); die letzte Aufnahme jedes anderen Spielers bleibt antippbar (✎), bis dieser Spieler wieder dran ist. Korrektur spult den Verlauf bis zu diesem Dart zurück, ersetzt ihn und wendet alles Spätere neu an (`Past.list/mark/replace`, Verlaufseinträge merken den Spieler `pn/pc`). Manuell am Rechner zeigt die Leiste dafür die letzte Aufnahme klein an. Nicht bei Dartfell (Kategorie-Wahl). | Commit |
+| 19.12.2026 | **Monitor per Handy umschalten** (Mo: PC mit Monitor, aber ohne Maus/Tastatur): Server startet Chrome/Edge im Vollbild mit DevTools-Port und eigenem Profil `.browser`, Autodarts-Tab vorgeladen. Seitenmenü-Kasten „🖥️ Monitor am PC“ (`#scrBox`): DartsArena ⇄ Autodarts, Fernbedienung (`#rcOv`: PC-Bild, Tippen/Wischen/Text). Spielstart am Handy schaltet den Monitor zurück auf DartsArena. Siehe 3.1 und 3.4. | Commit |
 
 ---
 

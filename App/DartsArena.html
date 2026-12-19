@@ -1786,6 +1786,23 @@ body.navopen .nav-dim{opacity:1;pointer-events:auto}
 .sn-addr input{min-width:0}
 .sn-addr #adHost{flex:3}.sn-addr #adPort{flex:1;max-width:92px}
 .sn-btn{width:100%;margin-top:8px}
+/* Monitor am PC umschalten (DartsArena ⇄ Autodarts) + Fernbedienung */
+#scrSw button.busy{opacity:.55}
+#scrInfo b{color:var(--text)}
+#rcOv{padding:0;background:#05080c;backdrop-filter:none;flex-direction:column;align-items:stretch;justify-content:flex-start;z-index:320}
+#rcOv .rc-bar{display:flex;gap:5px;padding:8px;align-items:center}
+#rcOv .rc-bar button{padding:9px 10px;border-radius:11px;font-weight:800;white-space:nowrap;font-size:.92rem}
+#rcOv .rc-bar .rc-sp{flex:1}
+#rcOv .rc-bar button.active{background:var(--grad);color:#05211b}
+#rcOv .rc-view{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;position:relative;padding:0 6px}
+#rcOv .rc-view img{max-width:100%;max-height:100%;display:block;border-radius:6px;box-shadow:0 0 0 1px var(--line);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#rcOv .rc-msg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:var(--muted);font-weight:700;text-align:center;padding:0 20px}
+#rcOv .rc-dot{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;border:3px solid #3fe0b4;pointer-events:none;animation:rcDot .5s ease-out forwards}
+@keyframes rcDot{from{transform:scale(.4);opacity:1}to{transform:scale(1.5);opacity:0}}
+#rcOv .rc-in{display:flex;gap:6px;padding:8px;flex-wrap:wrap}
+#rcOv .rc-in input{flex:1 1 160px;min-width:0}
+#rcOv .rc-in button{padding:9px 12px;border-radius:11px;font-weight:800}
+#rcOv .rc-help{color:var(--muted);font-size:.78rem;padding:0 10px 10px}
 .sidenav .handysw{margin:0}
 .sidenav .handysw .segsw{max-width:none}
 .sidenav .handysw .segsw button{flex-direction:column;gap:3px;padding:10px 4px}
@@ -1813,6 +1830,14 @@ body:not(.in-ad) #adBox{display:none}
   </div>
   <div class="help" id="inputHelp"></div>
  </div>
+ <div class="sn-sec" id="scrBox" hidden><div class="sn-h">🖥️ Monitor am PC</div>
+  <div class="segsw" id="scrSw">
+   <button type="button" data-v="arena"><b>🎯 DartsArena</b><small>Spiele</small></button>
+   <button type="button" data-v="autodarts"><b>🎥 Autodarts</b><small>play.autodarts.io</small></button>
+  </div>
+  <button type="button" class="secondary sn-btn" id="scrRemote">🖐️ Fernbedienung – PC-Bildschirm antippen</button>
+  <div class="help" id="scrInfo"></div>
+ </div>
  <div class="sn-sec" id="adBox"><div class="sn-h">🎥 Autodarts-Adresse</div>
   <div class="sn-addr"><input id="adHost" placeholder="automatisch" spellcheck="false" autocomplete="off" autocapitalize="off" inputmode="url" aria-label="IP-Adresse"><span>:</span><input id="adPort" placeholder="3180" inputmode="numeric" autocomplete="off" aria-label="Port"></div>
   <input type="hidden" id="adUrl">
@@ -1830,6 +1855,16 @@ body:not(.in-ad) #adBox{display:none}
   <label class="check"><input type="checkbox" id="mirrorOn" checked> Geräte spiegeln – alle Geräte zeigen dasselbe Spiel</label><div class="help" id="mirrorInfo"></div>
  </div>
 </aside>
+
+<!-- Fernbedienung für den Monitor am PC (Bild vom PC, Antippen = Klick, Wischen = Scrollen, Text tippen) -->
+<div class="dialog hidden" id="rcOv">
+ <div class="rc-bar"><button type="button" class="secondary" data-to="arena">🎯 DartsArena</button><button type="button" class="secondary" data-to="autodarts">🎥 Autodarts</button><span class="rc-sp"></span>
+  <button type="button" class="ghost" data-k="back" aria-label="Seite zurück">←</button><button type="button" class="ghost" data-k="reload" aria-label="Neu laden">⟳</button><button type="button" class="ghost" id="rcX" aria-label="Schließen">✕</button></div>
+ <div class="rc-view"><img id="rcImg" alt=""><div class="rc-msg" id="rcMsg">Verbinde …</div></div>
+ <div class="rc-in"><input id="rcText" placeholder="Text für das angetippte Feld" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" class="secondary" id="rcSend">Senden</button>
+  <button type="button" class="ghost" data-key="Backspace" aria-label="Löschen">⌫</button><button type="button" class="ghost" data-key="Tab" aria-label="Nächstes Feld">⇥</button><button type="button" class="ghost" data-key="Enter" aria-label="Enter">⏎</button></div>
+ <div class="rc-help">Antippen = Klick am PC · Wischen = Scrollen · Text: erst das Feld am PC antippen, dann hier tippen und „Senden“.</div>
+</div>
 
 <!-- 2. Spieler + Spiel auf einer Seite -->
 <section id="scrSetup" class="stage-pick">
@@ -6461,6 +6496,8 @@ const gameName=g=>Object.keys(GAMES).find(k=>GAMES[k]===g)||null;
     const G=Shell.game;$('legDialog').classList.add('hidden');
     if(sn.leg&&Match.pending)Match.showLegDialog();          // Leg-Dialog auch auf dem Spiegel
    }else if(sn.scr!==cur&&sn.scr!=='scrGame'&&sn.scr!=='scrFinished')show(sn.scr);
+   // Monitor am PC zeigt gerade Autodarts und am Handy startet ein DartsArena-Spiel → Monitor zurück auf DartsArena
+   if(local&&document.hidden&&fresh&&sn.scr==='scrGame')fetch('/screen',{method:'POST',headers:{'Content-Type':'application/json'},body:'{"to":"arena"}'}).catch(()=>{});
    if(sn.fx&&sn.fx.n!==lastFx){lastFx=sn.fx.n;
     if(!first){const a=sn.fx.a;if(sn.fx.k==='toast')toast(a[0],a[1],true);else if(sn.fx.k==='cele')celebrate(a[0],a[1],a[2],a[3],true);else if(sn.fx.k==='bull')bullAnnounce(a[0],a[1],a[2],true);else if(sn.fx.k==='gfx')GFX.show(a[0],a[1],a[2],a[3],a[4],true)}}
    lastSent=JSON.stringify({...snap(),fx:sn.fx&&sn.fx.n});
@@ -6774,6 +6811,56 @@ if(/debug/.test(location.hash)){const box=document.createElement('pre');box.styl
 if(appStart){const b=document.querySelector('#inputSw [data-v="autodarts"]');if(b)b.click()}
 // Erster Start (noch keine Eingabe gewählt): Seitenmenü einmal offen zeigen
 else if(localStorage.getItem('darts.input')==null)setTimeout(()=>Nav.open(),300);
+// Monitor am PC: zwischen DartsArena und play.autodarts.io umschalten + Fernbedienung (darts_server.py /screen)
+(function(){
+ const base=()=>window.DA_SYNC_BASE?window.DA_SYNC_BASE():'';
+ const box=$('scrBox'),sw=$('scrSw'),info=$('scrInfo'),ov=$('rcOv'),img=$('rcImg'),msg=$('rcMsg');
+ if(!box||!location.protocol.startsWith('http')&&!window.DA_SYNC_BASE)return;
+ let st=null,busy=false;
+ async function api(path,body,ms){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms||6000);
+  try{const r=await fetch(base()+path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:c.signal,cache:'no-store'}:{cache:'no-store',signal:c.signal});
+   if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}finally{clearTimeout(t)}}
+ function show(j,err){st=j;
+  const ok=j&&(j.browser||j.canStart);box.hidden=!ok;if(!ok)return;
+  sw.querySelectorAll('button').forEach(b=>b.classList.toggle('active',!!j.browser&&j.active===b.dataset.v));
+  ov.querySelectorAll('[data-to]').forEach(b=>b.classList.toggle('active',!!j.browser&&j.active===b.dataset.to));
+  info.innerHTML=err||j.error?'⚠️ '+(err||j.error):!j.browser?'Der Monitor-Browser am PC ist zu. Antippen startet ihn (Chrome/Edge im Vollbild).':
+   'Der PC zeigt gerade <b>'+(j.active==='arena'?'DartsArena':j.active==='autodarts'?'Autodarts':'eine andere Seite')+'</b>. Bei Autodarts einmal über die Fernbedienung anmelden – bleibt gespeichert.'}
+ async function refresh(){try{show(await api('/screen',null,4000))}catch(e){box.hidden=true}}
+ async function go(to){if(busy)return;busy=true;const b=sw.querySelector('[data-v="'+to+'"]');if(b)b.classList.add('busy');
+  try{show(await api('/screen',{to},20000))}catch(e){show(st||{browser:true},'PC antwortet nicht ('+(e.message||e)+').')}
+  busy=false;if(b)b.classList.remove('busy');if(!ov.classList.contains('hidden'))shot()}
+ sw.querySelectorAll('button').forEach(b=>b.onclick=()=>go(b.dataset.v));
+ ov.querySelectorAll('[data-to]').forEach(b=>b.onclick=()=>go(b.dataset.to));
+ const _o=Nav.open;Nav.open=function(){_o.apply(Nav,arguments);refresh()};
+ // Fernbedienung: Bild vom PC holen (als JSON/Base64, geht auch über die Android-App), Antippen/Wischen/Text weitergeben
+ let gen=0,next=null;
+ async function shot(){clearTimeout(next);const g=gen;
+  try{const j=await api('/screen/shot?b64=1',null,8000);if(g!==gen)return;
+   if(j.img){img.src='data:image/jpeg;base64,'+j.img;msg.textContent=''}else msg.textContent=j.error||'Kein Bild.'}
+  catch(e){if(g!==gen)return;msg.textContent='PC nicht erreichbar ('+(e.message||e)+')'}
+  if(g===gen&&!ov.classList.contains('hidden'))next=setTimeout(shot,document.hidden?3000:700)}
+ async function send(ev){try{const j=await api('/screen/input',ev,8000);if(j.error)msg.textContent=j.error;else show(j)}catch(e){}
+  setTimeout(shot,150)}
+ $('scrRemote').onclick=()=>{Nav.close();ov.classList.remove('hidden');gen++;msg.textContent=img.src?'':'Verbinde …';shot()};
+ $('rcX').onclick=()=>{ov.classList.add('hidden');gen++};
+ new MutationObserver(()=>{if(ov.classList.contains('hidden')){gen++;clearTimeout(next)}}).observe(ov,{attributes:true,attributeFilter:['class']});
+ let p0=null;
+ img.addEventListener('pointerdown',e=>{p0={x:e.clientX,y:e.clientY};e.preventDefault()});
+ img.addEventListener('pointerup',e=>{if(!p0)return;const r=img.getBoundingClientRect(),dx=e.clientX-p0.x,dy=e.clientY-p0.y;
+  if(Math.hypot(dx,dy)>14)send({t:'wheel',x:(p0.x-r.left)/r.width,y:(p0.y-r.top)/r.height,dy:-dy/r.height});
+  else{send({t:'click',x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height});
+   const d=document.createElement('div');d.className='rc-dot';d.style.left=(e.clientX-img.parentNode.getBoundingClientRect().left)+'px';d.style.top=(e.clientY-img.parentNode.getBoundingClientRect().top)+'px';img.parentNode.appendChild(d);setTimeout(()=>d.remove(),600);
+   if(navigator.vibrate)navigator.vibrate(15)}
+  p0=null});
+ img.addEventListener('pointercancel',()=>p0=null);
+ img.addEventListener('contextmenu',e=>e.preventDefault());
+ const txt=()=>{const v=$('rcText').value;if(!v)return;$('rcText').value='';send({t:'text',s:v})};
+ $('rcSend').onclick=txt;$('rcText').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();txt()}});
+ ov.querySelectorAll('[data-key]').forEach(b=>b.onclick=()=>send({t:'key',k:b.dataset.key}));
+ ov.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>send({t:b.dataset.k}));
+ refresh();
+})();
 // Handy-Zurücktaste = eine Seite zurück (Fenster/Seitenmenü zu → im Spiel „Spiel beenden?“ → Endscreen → Spielmenü → Seite verlassen)
 (function(){
  const vis=id=>{const e=document.getElementById(id);return e&&!e.classList.contains('hidden')};
