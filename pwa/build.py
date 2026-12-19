@@ -58,6 +58,12 @@ PCLINK = """<style>
 #inputSw .pcbox button,#inputSw .adgrp .pcchg{display:inline-flex;justify-content:center;align-items:center;gap:6px;text-align:center;border-radius:14px;padding:13px 14px;font-weight:800;border:0;background:var(--grad);color:#05211b}
 #inputSw .pcbox button.secondary{background:var(--glass2);color:var(--text);border:1px solid var(--line2)}
 #inputSw .adgrp .pcchg{background:none;color:var(--muted);padding:6px 8px;font-weight:700}
+#inputSw .pcbox button.pcscan{width:100%;margin-top:10px}
+.qrscan{position:fixed;inset:0;z-index:300;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.qrscan video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.qrscan .qrf{position:relative;width:min(70vw,70vh);aspect-ratio:1;border:3px solid #3fe0b4;border-radius:22px;box-shadow:0 0 0 100vmax rgba(0,0,0,.45)}
+.qrscan p{position:relative;color:#fff;font-weight:700;text-align:center;margin:18px 20px 14px;text-shadow:0 1px 4px #000}
+.qrscan button{position:relative}
 .pcbox h3{margin:0 0 4px;font-size:1rem}
 .pcbox .row{display:flex;gap:8px;align-items:center;margin-top:8px}
 .pcbox input{min-width:0}
@@ -76,7 +82,8 @@ PCLINK = """<style>
  const bA=sw.querySelector('[data-v="autodarts"]'),bM=sw.querySelector('[data-v="manual"]');
  bM.querySelector('small').textContent='Tastenfeld direkt auf diesem Gerät – geht auch ohne PC und Internet';
  const box=document.createElement('div');box.className='pcbox hidden';box.id='pcBox';
- box.innerHTML='<h3>🖥️ PC mit DartsArena</h3><div class="help">PC-Name oder IP-Adresse deines Dart-PCs. Die Adresse steht am PC auf der Startseite unter „Auf Handy / Tablet öffnen“, z. B. <b>192.168.178.20</b>.</div>'+
+ box.innerHTML='<h3>🖥️ PC mit DartsArena</h3><div class="help">Am PC auf der Startseite „📱 Auf Handy / Tablet öffnen“ aufklappen – dort stehen QR-Code und Adresse, z. B. <b>192.168.178.20</b>.</div>'+
+  '<button type="button" class="pcscan" id="pcScan">📷 QR-Code vom PC scannen</button><div class="help" style="text-align:center">oder von Hand eintragen:</div>'+
   '<div class="row"><input class="pc-host" id="pcHost" placeholder="192.168.178.20" inputmode="url" autocapitalize="off" spellcheck="false" autocomplete="off"><span>:</span><input class="pc-port" id="pcPort" placeholder="8780" inputmode="numeric"></div>'+
   '<div class="row"><button class="secondary" id="pcCancel" style="flex:1">Abbrechen</button><button id="pcGo" style="flex:2">Speichern &amp; verbinden</button></div>'+
   '<div class="help">Am PC muss DartsArena laufen (Darts-Starten-Sync.bat bzw. Autostart). Handy/Tablet im selben WLAN.</div>';
@@ -88,7 +95,7 @@ PCLINK = """<style>
   bA.querySelector('b').textContent='Autodarts';
   bA.querySelector('small').innerHTML=a?'Über deinen PC <b>'+a.host+(a.port&&a.port!=8780?':'+a.port:'')+'</b>':'Über deinen PC im WLAN – Adresse einmal eintragen';
   ad.style.display=a&&box.classList.contains('hidden')?'':'none'}
- function edit(){const a=get()||{};document.getElementById('pcHost').value=a.host||'';document.getElementById('pcPort').value=a.port&&a.port!=8780?a.port:'';box.classList.remove('hidden');grp.classList.add('open');label();document.getElementById('pcHost').focus()}
+ function edit(){const a=get()||{};document.getElementById('pcHost').value=a.host||'';document.getElementById('pcPort').value=a.port&&a.port!=8780?a.port:'';box.classList.remove('hidden');grp.classList.add('open');label()}
  bA.onclick=()=>{const a=get();if(a)location.href=url(a);else edit()};
  let lp=null;bA.addEventListener('pointerdown',()=>{lp=setTimeout(()=>{lp='x';edit()},650)});
  ['pointerup','pointerleave','pointercancel'].forEach(t=>bA.addEventListener(t,()=>{if(lp&&lp!=='x')clearTimeout(lp)}));
@@ -98,7 +105,34 @@ PCLINK = """<style>
   let h=document.getElementById('pcHost').value.trim().replace(/^[a-z]+:\\/\\//i,'').replace(/\\/.*$/,''),pt=document.getElementById('pcPort').value.trim();
   const m=h.match(/^(.*):(\\d+)$/);if(m){h=m[1];pt=pt||m[2]}
   if(!h){document.getElementById('pcHost').focus();return}
-  const a={host:h,port:+pt||8780};localStorage.setItem(K,JSON.stringify(a));box.classList.add('hidden');grp.classList.remove('open');label();location.href=url(a)};
+  connect(h,pt)};
+ function connect(h,pt){const a={host:h,port:+pt||8780};localStorage.setItem(K,JSON.stringify(a));box.classList.add('hidden');grp.classList.remove('open');label();location.href=url(a)}
+ // QR-Code scannen: eingebauter BarcodeDetector (Android/Chrome), sonst jsqr.js (z. B. iPad)
+ function parse(t){t=(t||'').trim();try{const u=new URL(t);if(/^https?:$/.test(u.protocol)&&u.hostname)return {h:u.hostname,p:u.port||(u.protocol==='http:'?'80':'443')}}catch(e){}
+  const m=t.match(/^([\\w.-]+)(?::(\\d+))?\\/?$/);return m?{h:m[1],p:m[2]||''}:null}
+ const loadJsQR=()=>window.jsQR?Promise.resolve():new Promise((ok,no)=>{const e=document.createElement('script');e.src='jsqr.js';e.onload=ok;e.onerror=no;document.head.appendChild(e)});
+ async function scan(){
+  const ov=document.createElement('div');ov.className='qrscan';ov.innerHTML='<video playsinline muted autoplay></video><div class="qrf"></div><p>QR-Code vom PC-Bildschirm in den Rahmen halten</p><button class="secondary" type="button">Abbrechen</button>';
+  document.body.appendChild(ov);const v=ov.querySelector('video'),msg=ov.querySelector('p');let stream=null,run=true,det=null,cv=null;
+  const stop=()=>{run=false;if(stream)stream.getTracks().forEach(t=>t.stop());ov.remove()};
+  ov.querySelector('button').onclick=stop;
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false})}
+  catch(e){msg.textContent='Kamera nicht verfügbar oder nicht erlaubt. Bitte die Adresse von Hand eintragen.';return}
+  v.srcObject=stream;try{await v.play()}catch(e){}
+  try{if('BarcodeDetector' in window&&(await BarcodeDetector.getSupportedFormats()).includes('qr_code'))det=new BarcodeDetector({formats:['qr_code']})}catch(e){}
+  if(!det){try{await loadJsQR();cv=document.createElement('canvas')}catch(e){msg.textContent='QR-Scanner konnte nicht geladen werden. Bitte die Adresse von Hand eintragen.';return}}
+  while(run){
+   let txt=null;
+   try{if(v.readyState>=2){
+    if(det){const r=await det.detect(v);if(r.length)txt=r[0].rawValue}
+    else{const w=v.videoWidth,h=v.videoHeight,k=Math.min(1,640/Math.max(w,h));cv.width=w*k|0;cv.height=h*k|0;const c=cv.getContext('2d',{willReadFrequently:true});c.drawImage(v,0,0,cv.width,cv.height);
+     const r=jsQR(c.getImageData(0,0,cv.width,cv.height).data,cv.width,cv.height,{inversionAttempts:'dontInvert'});if(r)txt=r.data}}}catch(e){}
+   if(txt){const a=parse(txt);if(a){stop();if(navigator.vibrate)navigator.vibrate(60);document.getElementById('pcHost').value=a.h;document.getElementById('pcPort').value=a.p&&a.p!=='8780'?a.p:'';connect(a.h,a.p);return}
+    msg.textContent='Das ist kein DartsArena-QR-Code. Bitte den Code von der PC-Startseite scannen.'}
+   await new Promise(r=>setTimeout(r,200));
+  }
+ }
+ document.getElementById('pcScan').onclick=scan;
  label();
 })();
 </script>
@@ -134,7 +168,7 @@ for a, b in REPL:
 os.makedirs(out, exist_ok=True)
 open(os.path.join(out, 'index.html'), 'w', encoding='utf-8').write(s)
 here = os.path.dirname(os.path.abspath(__file__))  # pwa/: Manifest, sw.js, Icons
-for f in ('manifest.webmanifest', 'sw.js', 'icon-192.png', 'icon-512.png'):
+for f in ('manifest.webmanifest', 'sw.js', 'icon-192.png', 'icon-512.png', 'jsqr.js'):
     a, b = os.path.join(here, f), os.path.join(out, f)
     if os.path.abspath(a) != os.path.abspath(b):
         shutil.copy(a, b)
