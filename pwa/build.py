@@ -10,6 +10,7 @@ Die Original-HTML bleibt unverändert. In der Kopie:
   - Spiegelung aus (gibt es nur mit darts_server.py am PC)
   - Update-Prüfung und Handy-Adresse auf den Unterordner von GitHub Pages angepasst
   - Handy-Zurücktaste = Seite zurück, kein erzwungenes Vollbild in der installierten App
+  - Startseite: Autodarts = zum PC wechseln (PC-Adresse wird auf dem Gerät gemerkt), Manuell = hier auf dem Gerät
 """
 import shutil, sys, os
 
@@ -46,6 +47,53 @@ BACK = """<script>
 </script>
 </body>"""
 
+PCLINK = """<style>
+.pcbox{background:var(--glass);border:1px solid var(--line2);border-radius:18px;padding:14px 16px;margin:0 0 18px}
+.pcbox h3{margin:0 0 4px;font-size:1rem}
+.pcbox .row{display:flex;gap:8px;align-items:center;margin-top:8px}
+.pcbox input{min-width:0}
+.pcbox .pc-host{flex:3}.pcbox .pc-port{flex:1;max-width:90px}
+.pcbox .help{margin-top:8px}
+.startpick button.pcset small b{color:var(--acc,#3fb68b);font-size:inherit;font-family:inherit}
+</style>
+<script>
+// Handy-App: Autodarts läuft über den PC → PC-Adresse merken und dorthin wechseln
+(function(){
+ const K='darts.pcAddr';
+ const get=()=>{try{return JSON.parse(localStorage.getItem(K)||'null')}catch(e){return null}};
+ const url=a=>'http://'+a.host+':'+(a.port||8780)+'/';
+ ['adBox','shareBox'].forEach(id=>{const e=document.getElementById(id);if(e)e.style.display='none'});
+ const sw=document.getElementById('inputSw');if(!sw)return;
+ const bA=sw.querySelector('[data-v="autodarts"]'),bM=sw.querySelector('[data-v="manual"]');
+ bM.querySelector('small').textContent='Tastenfeld direkt auf diesem Gerät – geht auch ohne PC und Internet';
+ const box=document.createElement('div');box.className='pcbox hidden';box.id='pcBox';
+ box.innerHTML='<h3>🖥️ PC mit DartsArena</h3><div class="help">PC-Name oder IP-Adresse deines Dart-PCs. Die Adresse steht am PC auf der Startseite unter „Auf Handy / Tablet öffnen“, z. B. <b>192.168.178.20</b>.</div>'+
+  '<div class="row"><input class="pc-host" id="pcHost" placeholder="192.168.178.20" inputmode="url" autocapitalize="off" spellcheck="false" autocomplete="off"><span>:</span><input class="pc-port" id="pcPort" placeholder="8780" inputmode="numeric"></div>'+
+  '<div class="row"><button class="secondary" id="pcCancel" style="flex:1">Abbrechen</button><button id="pcGo" style="flex:2">Speichern &amp; verbinden</button></div>'+
+  '<div class="help">Am PC muss DartsArena laufen (Darts-Starten-Sync.bat bzw. Autostart). Handy/Tablet im selben WLAN.</div>';
+ sw.after(box);
+ const ad=document.createElement('button');ad.type='button';ad.className='ghost';ad.textContent='🖥️ PC-Adresse ändern';ad.style.cssText='margin:-6px 0 14px;font-size:.85rem';ad.onclick=edit;
+ box.after(ad);
+ function label(){const a=get();bA.classList.toggle('pcset',!!a);
+  bA.querySelector('b').textContent='Autodarts';
+  bA.querySelector('small').innerHTML=a?'Über deinen PC <b>'+a.host+(a.port&&a.port!=8780?':'+a.port:'')+'</b>':'Über deinen PC im WLAN – Adresse einmal eintragen';
+  ad.style.display=a&&box.classList.contains('hidden')?'':'none'}
+ function edit(){const a=get()||{};document.getElementById('pcHost').value=a.host||'';document.getElementById('pcPort').value=a.port&&a.port!=8780?a.port:'';box.classList.remove('hidden');label();document.getElementById('pcHost').focus()}
+ bA.onclick=()=>{const a=get();if(a)location.href=url(a);else edit()};
+ let lp=null;bA.addEventListener('pointerdown',()=>{lp=setTimeout(()=>{lp='x';edit()},650)});
+ ['pointerup','pointerleave','pointercancel'].forEach(t=>bA.addEventListener(t,()=>{if(lp&&lp!=='x')clearTimeout(lp)}));
+ bA.addEventListener('click',e=>{if(lp==='x'){lp=null;e.stopImmediatePropagation();e.preventDefault()}},true);
+ document.getElementById('pcCancel').onclick=()=>{box.classList.add('hidden');label()};
+ document.getElementById('pcGo').onclick=()=>{
+  let h=document.getElementById('pcHost').value.trim().replace(/^[a-z]+:\\/\\//i,'').replace(/\\/.*$/,''),pt=document.getElementById('pcPort').value.trim();
+  const m=h.match(/^(.*):(\\d+)$/);if(m){h=m[1];pt=pt||m[2]}
+  if(!h){document.getElementById('pcHost').focus();return}
+  const a={host:h,port:+pt||8780};localStorage.setItem(K,JSON.stringify(a));label();box.classList.add('hidden');location.href=url(a)};
+ label();
+})();
+</script>
+"""
+
 REPL = [
     ('</head>', HEAD),
     # Update-Prüfung: relativ statt Server-Wurzel
@@ -65,7 +113,7 @@ REPL = [
 i = s.rfind('</body>')
 if i < 0:
     sys.exit('</body> fehlt')
-s = s[:i] + BACK + s[i + len('</body>'):]
+s = s[:i] + PCLINK + BACK + s[i + len('</body>'):]
 
 for a, b in REPL:
     n = s.count(a)
