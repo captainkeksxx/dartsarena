@@ -363,6 +363,7 @@ Ausführliche technische Einträge: `CLAUDE (2).md`.
 | 19.12.2026 | **Fehlersuche `#debug`**: Seite mit `#debug` am Ende der Adresse öffnen → Kasten unten links mit Autodarts-/Spiegel-Zustand des Geräts (hört zu?, WebSocket/HTTP, Board-Darts, übernommen, warte auf Takeout). | Commit |
 | 19.12.2026 | Server: `/pc-sw.js` liefert einen Service Worker, der sich selbst abmeldet (Altlast der verworfenen PC-App auf Handys, sonst 404 im Log). | Commit |
 | 19.12.2026 | **Fix: Autodarts im Handy-Layout** – mit „📱 Handy: Ja“ + Autodarts (`body.adm`) wurde die Autodarts-Verbindung beim Spielstart nie gestartet (`startShell` prüfte das Layout `ad` statt `inputMode`). Darum kamen ohne PC-Browser keine Würfe an; mit PC-Browser hörte der PC zu und spiegelte. | Commit |
+| 19.12.2026 | Alle `.sh` im Repo ausführbar (Git-Modus 755), damit sie nach dem GitHub-Download/Auto-Update per Doppelklick starten. | Commit |
 
 ---
 
