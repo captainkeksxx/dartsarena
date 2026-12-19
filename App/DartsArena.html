@@ -1194,6 +1194,8 @@ body.man .nexthint span{white-space:normal;display:-webkit-box;-webkit-line-clam
 .mr.brow .mr-sum{justify-content:flex-start;padding:0 6px}
 .mr .bst{font-weight:800;font-size:.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;display:block}
 .mr .mr-big.bgl .bgoal{color:var(--pc)}
+.mr .mr-big.bgl3 .bgoal{font-size:.62em}
+.mr .mr-big.bgl4 .bgoal{font-size:.46em;white-space:normal;line-height:1.05}
 .mr .bstat{display:flex;gap:14px;justify-content:center;font-size:.78rem;color:var(--muted);font-weight:700}
 .mr .bstat b{color:var(--text);font-size:1.05em}
 /* ===== Rechner-Menü: Stufe 1 große Kacheln + Beschreibung, Stufe 2 Einstellungen ===== */
@@ -5853,12 +5855,13 @@ const DartsBall=(()=>{
  // Handy-Tastenfeld (Mo 19.12.): nur die Felder, die etwas bewirken – Torfelder im Tor-Ring, bei anderem Parade-Ring zusätzlich die Parade-Felder,
  // das Ballbesitz-Feld und Miss. Kein Double/Triple-Umschalter: jede Taste trägt Zahl + Ring (z. B. „7“ = ganzes Feld, „D7“ = Double).
  const keyOf=(r,t)=>{if(t===25)return {t:'Bull',n:25,m:r==='double'?2:1};const m={double:2,triple:3}[r]||1;return {t:(r==='all'?'':({single:'S',inner:'S',outer:'S',double:'D',triple:'T'})[r])+t+(r==='inner'?'ᵢ':r==='outer'?'ₐ':''),n:t,m,inn:r==='inner'}};
- self.padCols=k=>Math.min(4,Math.max(2,Math.ceil(k/Math.ceil(k/4))));
+ self.padCols=k=>k<=5?k:Math.ceil(k/2);   // bis 5 Tasten eine Reihe, sonst 2 gleich volle Reihen
  self.padCustom=()=>{if(!S||S.over)return [];const B=[],seen=new Set();
   const add=(r,t,sub,col,cls)=>{const k=keyOf(r,t),id=k.t+'|'+k.m;if(seen.has(id))return;seen.add(id);B.push({...k,sub,cls:'num bk'+(cls?' '+cls:''),col})};
-  const ord=S.players.map((q,j)=>j).sort((a,b)=>S.goal[a]-S.goal[b]);
-  ord.forEach(j=>add(S.o.ring,S.goal[j],'Tor '+esc(ini(S.players[j].name)),S.players[j].color));
-  if(S.o.parry&&S.o.svRing!==S.o.ring)ord.forEach(j=>add(S.o.svRing,S.goal[j],'🧤 '+esc(ini(S.players[j].name)),S.players[j].color,'bsv'));
+  // dynamisch je Werfer (Mo 19.12.): fremde Tore im Tor-Ring, das eigene Tor im Parade-Ring → Spieler + 1 Tasten (+ Miss). Während „Halten“ schon für den Nächsten.
+  const me=S.hold?(S.cur+1)%n():S.cur,ord=S.players.map((q,j)=>j).sort((a,b)=>S.goal[a]-S.goal[b]);
+  ord.forEach(j=>j===me?add(S.o.parry?S.o.svRing:S.o.ring,S.goal[j],(S.o.parry?'🧤 ':'')+'eig. Tor',S.players[j].color,S.o.parry?'bsv':'')
+   :add(S.o.ring,S.goal[j],'Tor '+esc(ini(S.players[j].name)),S.players[j].color));
   add(S.o.posRing,S.posF,'⚽ Ball',null,'bpos');
   B.push({t:'Miss',sub:'0',n:0,m:1,cls:'zero'});
   return B};
@@ -5953,11 +5956,11 @@ const DartsBall=(()=>{
     if(P)return '🧤 Parieren '+pre(S.o.svRing,S.goal[i])+(S.o.parryN>1?' '+P.sv+'/'+S.o.parryN:'');
     if(Q)return '⚽ Schuss – '+esc(ini(S.players[Q.def].name))+' pariert';
     if(S.ball===i)return '⚽ → '+others(i).map(gl).join(' · ');
-    if(S.ball>=0)return '🛡 Ball über '+pl();
+    if(S.ball>=0)return '🛡 '+gl(i)+' · Ball: '+pl();
     return '○ Ball frei: '+pl()};
    const S2=Match.on&&Match.o.sets>1,mp=q=>Match.on?Match.pl.find(x=>x.name===q.name&&x.color===q.color):null;
    $('stage').innerHTML='<div class="ng mhead">'+head+'</div>'+mobRows(S.players.map((q,i)=>{const act=i===S.cur,v=act?S.visit:q.last||[],m=mp(q);
-    return {color:q.color,active:act,cls:'brow'+(S.ball===i?' ballown':''),big:'<span class="bgoal">'+gl(i)+'</span>'+(S.ball===i?'<span class="ballico">⚽</span>':''),bigCls:'bgl',dn:q.darts,name:q.name,
+    return {color:q.color,active:act,cls:'brow'+(S.ball===i?' ballown':''),big:'<span class="bgoal">'+others(i).map(gl).join(' · ')+'</span>'+(S.ball===i?'<span class="ballico">⚽</span>':''),bigCls:'bgl'+(N>2?' bgl'+Math.min(N,4):''),dn:q.darts,name:q.name,
      darts:v.map(d=>({l:d.label,rt:/TOR \d|TOR!/.test(d.note||'')?'TOR':({'GEHALTEN!':'Gehalten','TOR? ⚽':'Tor?','⚽ Ball!':'Ball'})[d.note]||(d.note||''),cls:d.cls||''})),
      cells:[[q.goals,'Tore'],Match.on?[m?m.legs:0,'Legs']:[pq(q),'Besitz']],
      sum:'<span class="bst">'+stat(i)+'</span>',
