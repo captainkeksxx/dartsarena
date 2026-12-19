@@ -66,7 +66,7 @@ if not exist "%SRC%\App\DartsArena.html" (
 if /i "%ART%"=="app" (
   robocopy "%SRC%\App" "App" /E /R:1 /W:2 /NFL /NDL /NJH /NJS /NP >nul
 ) else (
-  robocopy "%SRC%" "." /E /XD .github /XF Darts-Starten-Sync.bat darts-starten-sync.sh /R:1 /W:2 /NFL /NDL /NJH /NJS /NP >nul
+  robocopy "%SRC%" "." /E /XD .github /XF Darts-Starten-Sync.bat Darts-Starten-Sync-ohne-Monitor.bat darts-starten-sync.sh /R:1 /W:2 /NFL /NDL /NJH /NJS /NP >nul
   >".version-app" echo %NEU%
 )
 >"%VF%" echo %NEU%

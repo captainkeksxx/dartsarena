@@ -27,6 +27,7 @@ dartsarena (GitHub)
 ├─ Darts-Starten-ohne-Monitor.bat    Start OHNE Monitor (Tablet/Handy)
 ├─ darts-starten.sh                  Start MIT Monitor unter Linux/macOS
 ├─ darts-starten-ohne-monitor.sh     Start OHNE Monitor unter Linux/macOS
+├─ darts-starten-sync-ohne-monitor.sh / Darts-Starten-Sync-ohne-Monitor.bat   OHNE Monitor + Auto-Update
 ├─ darts-starten-sync.sh             Start MIT AUTO-UPDATE von GitHub (Dart-PC, Linux)
 ├─ Darts-Starten-Sync.bat            Start MIT AUTO-UPDATE von GitHub (Dart-PC, Windows)
 ├─ App\                              die eigentliche App (wird vom Server ausgeliefert)
@@ -60,6 +61,7 @@ Warum so: oben liegt nur, was man doppelklickt. `App` enthält nur, was der Serv
 | `Autostart\autostart-einrichten.sh` | Linux: [1] mit Monitor → `~/.config/autostart/darts-arena.desktop` (nach Anmeldung am Desktop) · [2] ohne Monitor → ebenfalls `.desktop`, aber nur Terminal-Fenster mit Server (schließen = beenden; braucht Anmeldung, z. B. automatische Anmeldung) · [3] unsichtbar → systemd-Benutzerdienst `darts-arena` (Neustart bei Absturz, nicht bei Code 3; mit `loginctl enable-linger` ab dem Hochfahren ohne Anmeldung), ohne systemd Rückfall auf `crontab @reboot`. Auswahl auch als Parameter `1`/`2`/`3`. Kein root nötig |
 | `Autostart\autostart-entfernen.sh` | Linux: entfernt .desktop-Eintrag, systemd-Dienst und crontab-Eintrag |
 | `darts-starten-sync.sh` / `Darts-Starten-Sync.bat` | Start mit **Auto-Update von GitHub** für den Dart-PC (siehe 3.3). Parameter `ohne-monitor` (kein Browser). Geholter Stand (Commit) in `.version` |
+| `darts-starten-sync-ohne-monitor.sh` / `Darts-Starten-Sync-ohne-Monitor.bat` | Doppelklick-Variante: **ohne Monitor + Auto-Update** (ruft das Sync-Skript mit `ohne-monitor` auf; wird beim Update nicht überschrieben) |
 | `pwa\build.py` | Baut aus `App\DartsArena.html` die Handy-App (siehe 3.5) |
 | `Doku\DartsArena.md` | Diese Dokumentation |
 | `Doku\comands.txt` | Notizzettel von Mo (wird nicht von der App benutzt) |
@@ -366,6 +368,7 @@ Ausführliche technische Einträge: `CLAUDE (2).md`.
 | 19.12.2026 | Alle `.sh` im Repo ausführbar (Git-Modus 755), damit sie nach dem GitHub-Download/Auto-Update per Doppelklick starten. | Commit |
 | 19.12.2026 | **Autodarts am Handy (Handy: Ja): Würfe korrigieren** – in allen Spielen mit Handy-Zeilen (`.mr.act .mr-d`) bekommen die geworfenen Darts `data-slot` (Hülle um `renderShell`, ✎-Symbol) → Antippen öffnet das Korrektur-Fenster wie im großen Autodarts-Layout. Spiele mit Spielerleiste (`.pdv`) hatten das schon. | Commit |
 | 19.12.2026 | **Menü am Handy bei „Handy: Nein“** (Mo): gleiche Reihenfolge wie bei „Handy: Ja“ – Spieler → Reihenfolge → Effekte → Spiel (Kacheln) → Spiel-Optionen → Sets & Legs → Start. Nur CSS (≤ 900 px, `body:not(.mob)`: `.setup-grid` als Flex-Spalte, Spalten `display:contents`, `order`). Rechner ≥ 901 px und „Handy: Ja“ unverändert. | Commit |
+| 19.12.2026 | **Ohne Monitor mit Auto-Update** (Mo): neue Startdateien `darts-starten-sync-ohne-monitor.sh` und `Darts-Starten-Sync-ohne-Monitor.bat` (= Sync-Skript mit `ohne-monitor`): kein Browser, holt vor dem Start und alle 2 Minuten den neuesten Stand. | Commit |
 
 ---
 

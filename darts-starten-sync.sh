@@ -49,7 +49,7 @@ holen() {
   if [ "$1" = app ]; then
     cp -f "$src/App/"* "$HIER/App/"
   else
-    rm -f "$src/darts-starten-sync.sh" "$src/Darts-Starten-Sync.bat"   # laufende Datei nie überschreiben
+    rm -f "$src/darts-starten-sync.sh" "$src/Darts-Starten-Sync.bat" "$src/Darts-Starten-Sync-ohne-Monitor.bat"   # laufende Datei nie überschreiben
     rm -rf "$src/.github"
     (cd "$src" && tar cf - .) | (cd "$HIER" && tar xf - --no-same-owner)
     printf '%s\n' "$neu" > "$HIER/.version-app"
