@@ -84,8 +84,18 @@ PCLINK = """<style>
  function edit(){const a=get()||{};document.getElementById('pcHost').value=a.host||'';document.getElementById('pcPort').value=a.port&&a.port!=8780?a.port:'';box.classList.remove('hidden');grp.classList.add('open');label()}
  const APK=!!window.DA_APK,orig=bA.onclick;
  // Android-App: kein Seitenwechsel – Würfe direkt vom PC-Server holen (adUrl), dann normal ins Spielmenü
- function go(a){if(!APK){location.href=url(a);return}
-  const u='http://'+a.host+':'+(a.port||8780);$('adUrl').value=u;store.set('adUrl',u);AD.url=null;orig.call(bA)}
+ // Android-App: vorher kurz prüfen, ob der PC antwortet – sonst Fehler im Kasten statt stummem „nicht erreichbar“ im Spiel
+ async function go(a){if(!APK){location.href=url(a);return}
+  const u='http://'+a.host+':'+(a.port||8780),sm=bA.querySelector('small'),old=sm.innerHTML;
+  sm.textContent='Verbinde mit '+a.host+' …';let err='';
+  const t=async(opt)=>{const c=new AbortController(),tm=setTimeout(()=>c.abort(),4000);try{return await fetch(u+'/api/state',{cache:'no-store',signal:c.signal,...opt})}finally{clearTimeout(tm)}};
+  try{const r=await t({});if(r.status===502)err='PC antwortet, aber Autodarts (Board Manager) dort nicht.'}
+  catch(e){try{await t({mode:'no-cors'});err='PC antwortet, aber der Server dort ist zu alt. Am Dart-PC die Startdatei mit Auto-Update (…-sync…) neu starten.'}
+   catch(e2){err='PC '+a.host+':'+(a.port||8780)+' nicht erreichbar. Läuft DartsArena am PC, gleiches WLAN, Adresse richtig?'}}
+  sm.innerHTML=old;
+  if(err){edit();let el=document.getElementById('pcErr');if(!el){el=document.createElement('div');el.id='pcErr';el.className='help';el.style.cssText='color:#ff8a80;font-weight:700';box.insertBefore(el,box.children[1])}el.textContent='⚠️ '+err;return}
+  const el=document.getElementById('pcErr');if(el)el.remove();
+  $('adUrl').value=u;store.set('adUrl',u);AD.url=null;orig.call(bA)}
  bA.onclick=()=>{const a=get();if(a)go(a);else edit()};
  let lp=null;bA.addEventListener('pointerdown',()=>{lp=setTimeout(()=>{lp='x';edit()},650)});
  ['pointerup','pointerleave','pointercancel'].forEach(t=>bA.addEventListener(t,()=>{if(lp&&lp!=='x')clearTimeout(lp)}));
