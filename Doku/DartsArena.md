@@ -353,6 +353,7 @@ Ausführliche technische Einträge: `CLAUDE (2).md`.
 | 19.12.2026 | **Menü: Spielerzahl prüft Spielauswahl neu** (Mo): Spieler hinzufügen/löschen (auch Bot) ruft jetzt `validateMode()` auf (`renderRoster`, nur wenn sich die Zahl ändert, `rosterN`). Vorher blieb z. B. Boccia mit 1 → 2 Spielern gesperrt, bis man das Spiel neu antippte; betraf auch Killer, Darts-Ball, Higher & Lower „Vorlegen“. |
 | 19.12.2026 | **Startseite: Manuell oben, Autodarts darunter** (Mo) – am PC wie in der Handy-App. | Commit |
 | 19.12.2026 | **Zurücktaste überall, kein Vollbild aus der Handy-App** (Mo): Handy-Zurücktaste = Seite zurück jetzt in der normalen HTML (auch PC-Seite auf dem Handy, Spiegelung): Fenster zu → im Spiel „Spiel beenden?“ → Endscreen → Spielauswahl → Start → Seite verlassen. Kein erzwungenes Vollbild in der installierten App und wenn die PC-Seite aus der Handy-App geöffnet wird (`?app=1` → `sessionStorage darts.fromApp`, `noFull()`). | Commit |
+| 19.12.2026 | Handy-App → PC: Seite öffnet direkt im Spielmenü (Autodarts schon gewählt, `?app=1` → `appStart`), Android öffnet sie im normalen Chrome (`intent://…package=com.android.chrome`) statt im Fenster über der App. |
 ---
 
 ## 9. Offene Ideen

@@ -6438,7 +6438,7 @@ function applyHandy(){document.body.classList.toggle('mob',handyOn()&&innerWidth
 $('handySw').querySelectorAll('button').forEach(b=>b.onclick=()=>{handyPref=b.dataset.v==='1';store.set('handy',handyPref);applyHandy()});
 // Handy: Vollbild beim ersten Antippen (Browser erlauben Vollbild nur nach einer Berührung; iPhone: über „Zum Home-Bildschirm“)
 // Kein erzwungenes Vollbild in der installierten App und wenn die Seite aus der Handy-App geöffnet wurde (?app=1)
-try{if(/[?&]app=1\b/.test(location.search)){sessionStorage.setItem('darts.fromApp','1');history.replaceState(history.state,'',location.pathname+location.hash)}}catch(e){}
+var appStart=false;try{if(/[?&]app=1\b/.test(location.search)){appStart=true;sessionStorage.setItem('darts.fromApp','1');history.replaceState(history.state,'',location.pathname+location.hash)}}catch(e){}
 const noFull=()=>matchMedia('(display-mode: standalone)').matches||(()=>{try{return sessionStorage.getItem('darts.fromApp')==='1'}catch(e){return false}})();
 function goFull(){const d=document,el=d.documentElement;if(!handyOn()||noFull()||d.fullscreenElement||d.webkitFullscreenElement)return;
  const f=el.requestFullscreen||el.webkitRequestFullscreen;if(f)try{const r=f.call(el,{navigationUI:'hide'});if(r&&r.catch)r.catch(()=>{})}catch(e){}}
@@ -6648,6 +6648,8 @@ GFX.help();
  check();setInterval(check,30000);})();
 </script>
 <script>
+// Aus der Handy-App geöffnet (?app=1): Autodarts ist schon gewählt → direkt ins Spielmenü
+if(appStart&&$('scrStart')&&!$('scrStart').classList.contains('hidden')){const b=document.querySelector('#inputSw [data-v="autodarts"]');if(b)b.click()}
 // Handy-Zurücktaste = eine Seite zurück (Fenster zu → im Spiel „Spiel beenden?“ → Endscreen → Spielauswahl → Start → Seite verlassen)
 (function(){
  const vis=id=>{const e=document.getElementById(id);return e&&!e.classList.contains('hidden')};
