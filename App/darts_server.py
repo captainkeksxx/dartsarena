@@ -240,6 +240,19 @@ class CDP:
         self.close()
 
 
+# Autodarts im Hintergrund-Tab „sichtbar“ halten: Autodarts beendet sonst z. B. das angepinnte Board,
+# sobald der Tab verdeckt ist. Die echte Sichtbarkeit bleibt über window.__daRealVis() abfragbar.
+KEEP_VISIBLE_JS = r"""(()=>{if(window.__daRealVis)return 'schon';
+const P=Document.prototype,g=n=>{const d=Object.getOwnPropertyDescriptor(P,n);return d&&d.get};
+const vs=g('visibilityState');window.__daRealVis=()=>vs?vs.call(document):'visible';
+const def=(n,v)=>{try{Object.defineProperty(document,n,{get:()=>v,configurable:true})}catch(e){}};
+def('visibilityState','visible');def('hidden',false);def('webkitVisibilityState','visible');def('webkitHidden',false);
+try{document.hasFocus=()=>true}catch(e){}
+const stop=e=>{if(e.target===document||e.target===window)e.stopImmediatePropagation()};
+['visibilitychange','webkitvisibilitychange','pagehide','freeze','blur'].forEach(t=>window.addEventListener(t,stop,true));
+return 'ok'})()"""
+
+
 class Screen:
     """Welche Seite zeigt der Monitor am PC? Umschalten zwischen DartsArena und Autodarts, Fernbedienung."""
     lock = threading.Lock()
@@ -265,7 +278,8 @@ class Screen:
         for t in pages:
             try:
                 with CDP(t["webSocketDebuggerUrl"], 2) as c:
-                    r = c.call("Runtime.evaluate", expression="document.visibilityState", returnByValue=True)
+                    r = c.call("Runtime.evaluate", expression="window.__daRealVis?window.__daRealVis():document.visibilityState",
+                                   returnByValue=True)
                 if (r.get("result") or {}).get("value") == "visible":
                     return t
             except Exception:
@@ -279,8 +293,11 @@ class Screen:
             return False
         args = [exe, "--remote-debugging-port=%d" % CDP_PORT, "--user-data-dir=" + PROFILE,
                 "--no-first-run", "--no-default-browser-check", "--disable-session-crashed-bubble",
-                "--hide-crash-restore-bubble", "--noerrdialogs", "--disable-features=Translate,TranslateUI",
-                "--autoplay-policy=no-user-gesture-required", "--password-store=basic"]
+                "--hide-crash-restore-bubble", "--noerrdialogs",
+                "--autoplay-policy=no-user-gesture-required", "--password-store=basic",
+                # Hintergrund-Tab (Autodarts) nicht drosseln/einfrieren
+                "--disable-background-timer-throttling", "--disable-renderer-backgrounding",
+                "--disable-backgrounding-occluded-windows", "--disable-features=Translate,TranslateUI,CalculateNativeWinOcclusion,IntensiveWakeUpThrottling"]
         if hasattr(os, "geteuid") and os.geteuid() == 0:
             args.append("--no-sandbox")  # Linux als root: Chromium startet sonst nicht
         if os.environ.get("DARTS_KIOSK", "1") != "0":
@@ -337,6 +354,14 @@ class Screen:
         return {"browser": True, "active": cls.kind(t and t.get("url")), "title": (t or {}).get("title", ""),
                 "tabs": [cls.kind(p.get("url")) for p in pages]}
 
+    @staticmethod
+    def keep_visible(t):
+        try:
+            with CDP(t["webSocketDebuggerUrl"], 3) as c:
+                c.call("Runtime.evaluate", expression=KEEP_VISIBLE_JS, returnByValue=True)
+        except Exception as e:
+            print("Autodarts-Tab nicht vorbereitet: %s" % e)
+
     @classmethod
     def switch(cls, to):
         with cls.lock:
@@ -347,6 +372,9 @@ class Screen:
                     threading.Thread(target=cls.preload, daemon=True).start()
                     return
             pages = cls.pages()
+            for p in pages:  # Autodarts-Tabs vor dem Verdecken „sichtbar“ halten (angepinntes Board bleibt)
+                if cls.kind(p.get("url")) == "autodarts":
+                    cls.keep_visible(p)
             t = next((p for p in pages if cls.kind(p.get("url")) == to), None)
             if t:
                 cdp_http("/json/activate/" + t["id"])
