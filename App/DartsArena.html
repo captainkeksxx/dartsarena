@@ -2413,6 +2413,7 @@ body:not(.in-ad) #adBox{display:none}
 <div id="sheet" class="sheet hidden"><div class="sheet-card"><div class="sheet-head"><div><b id="sheetTitle"></b><span id="sheetSub"></span></div><button class="secondary" id="sheetClose" style="padding:10px 16px">✕</button></div><div id="sheetBody"></div></div></div>
 <div id="confirmDialog" class="dialog hidden"><div class="dlg"><h2>Spiel beenden?</h2><p>Das aktuelle Spiel wird beendet.</p>
  <button id="confirmEval" class="hidden" style="width:100%;margin-bottom:10px">Beenden &amp; Auswertung</button>
+ <button id="confirmRestart" class="hidden" style="width:100%;margin-bottom:10px">↻ Neustart – Leg von vorne</button>
  <div class="row"><button class="secondary" id="confirmNo">Weiterspielen</button><button class="danger" id="confirmYes">Zur Spielauswahl</button></div></div></div>
 <div id="legDialog" class="dialog hidden"><div class="dlg"><h2 id="legTitle"></h2><p id="legText"></p><div id="legScores"></div>
  <div class="row" style="margin-top:16px"><button class="secondary" id="legUndo">↶ Zurück</button><button id="legNext">Nächstes Leg →</button></div></div></div>
@@ -3314,7 +3315,13 @@ $('scrGame').addEventListener('click',e=>{
  if(inputMode==='autodarts'||t.classList.contains('mr-d')){openSheet(slot);return}
  if(slot<g.visitLen()){Shell.fix=Shell.fix===slot?null:slot;renderShell()}
 });
-$('gMenu').onclick=()=>{$('confirmEval').classList.toggle('hidden',!(Shell.game&&Shell.game.finishNow));$('confirmDialog').classList.remove('hidden')};
+// Trainingsspiele: „Neustart“ = laufendes Leg mit denselben Spielern/Anwurf von vorne (Legs/Sets-Stand bleibt)
+const isTrainMode=m=>!!document.querySelector('.mode-tile.train[data-mode="'+m+'"]');
+const canRestart=()=>!!(Shell.game&&Match.mode&&isTrainMode(Match.mode)&&Shell.game!==BullOff&&!Match.done&&$('scrGame')&&!$('scrGame').classList.contains('hidden'));
+function restartLeg(){if(!canRestart())return;Match.cancel();clearTimeout(Shell.ft);clearTimeout(Shell.nt);
+ if(AD.sig&&AD.sig.length)AD.waitEmpty=true;Match.startLeg();toast('↻ Leg neu gestartet','info')}
+$('gMenu').onclick=()=>{$('confirmEval').classList.toggle('hidden',!(Shell.game&&Shell.game.finishNow));$('confirmRestart').classList.toggle('hidden',!canRestart());$('confirmDialog').classList.remove('hidden')};
+$('confirmRestart').onclick=()=>{$('confirmDialog').classList.add('hidden');restartLeg()};
 $('confirmNo').onclick=()=>$('confirmDialog').classList.add('hidden');
 $('confirmDialog').onclick=e=>{if(e.target.id==='confirmDialog')$('confirmDialog').classList.add('hidden')};
 $('confirmYes').onclick=()=>{$('confirmDialog').classList.add('hidden');$('legDialog').classList.add('hidden');clearTimeout(Shell.ft);clearTimeout(Shell.nt);Shell.game=null;validateMode();show('scrSetup')};

@@ -407,6 +407,7 @@ Ausführliche technische Einträge: `CLAUDE (2).md`.
 | 20.12.2026 | **Autodarts-Tab besser erkennen** (Mo: Kasten zeigte „eine andere Seite“, Titel „Autodarts Play“): Autodarts = „autodarts“ in der Adresse **oder im Seitentitel** (`Screen.kp`). `/screen` liefert die Adresse des sichtbaren Tabs (`url`), der Kasten zeigt sie bei „andere Seite“ mit an; „Merken“ nimmt bevorzugt den sichtbaren Autodarts-Tab, gemerkt wird jede http(s)-Adresse. | Commit |
 
 | 20.12.2026 | **Takeout deutlicher** (Mo): Statt des schmalen Bands deckt jetzt ein oranger, halbtransparenter Schleier mit wandernden Streifen alle 3 Trefferkacheln des Werfers ab („TAKEOUT“ = läuft), auch in den Handy-Zeilen bei Autodarts + Handy: Ja. Hängt der Takeout länger als 8 s, wird der Schleier rot-orange und blinkt („TAKEOUT HÄNGT – Antippen = Board zurücksetzen“), Antippen setzt die Autodarts-Erkennung zurück. Auch auf Spiegel-Geräten sichtbar. | Commit |
+| 20.12.2026 | **Neustart bei Trainingsspielen** (Mo): Im Dialog „Spiel beenden?“ (← Menü) gibt es bei den Trainingsspielen (121, Highscore, Sector-Training, Doppel-Training inkl. Checkout, Bulls) den Knopf „↻ Neustart – Leg von vorne“: das laufende Leg startet mit denselben Spielern und demselben Anwurf neu (`restartLeg()` → `Match.startLeg()`), der Legs/Sets-Stand bleibt. Liegen bei Autodarts noch Darts im Board, wird erst auf den Takeout gewartet. Nicht während des Ausbullens. | Commit |
 ---
 
 ## 9. Offene Ideen
