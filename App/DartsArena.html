@@ -6832,6 +6832,7 @@ else if(localStorage.getItem('darts.input')==null)setTimeout(()=>Nav.open(),300)
   info.innerHTML=err||j.error?'⚠️ '+(err||j.error):!j.browser?'Der Monitor-Browser am PC ist zu. Antippen startet ihn (Chrome/Edge im Vollbild).':
    'Der PC zeigt gerade <b>'+(j.active==='arena'?'DartsArena':j.active==='autodarts'?'Autodarts':'eine andere Seite')+'</b>. Bei Autodarts einmal über die Fernbedienung anmelden – bleibt gespeichert.';
   // Adresse des Autodarts-Tabs (im Vollbild am PC nicht sichtbar) + als Autodarts-Seite merken (z. B. angepinntes Board)
+  if(j.browser&&j.active==='other'&&j.url)info.append(' ('+j.url+')');
   const ad=$('scrAd');ad.hidden=!(j.browser&&j.adUrl);if(ad.hidden)return;
   $('scrAdUrl').textContent=j.adUrl;$('scrPin').hidden=j.adUrl===j.adHome;
   const h=$('scrHome');h.textContent='';

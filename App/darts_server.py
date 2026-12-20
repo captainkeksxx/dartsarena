@@ -62,7 +62,7 @@ def ad_home():
     try:
         with open(AD_HOME_FILE, encoding="utf-8") as f:
             u = f.read().strip()
-        if Screen.kind(u) == "autodarts":
+        if u.startswith(("http://", "https://")):
             return u
     except OSError:
         pass
@@ -259,14 +259,18 @@ class Screen:
     proc = None
 
     @staticmethod
-    def kind(url):
+    def kind(url, title=""):
         u = urllib.parse.urlsplit(url or "")
         host = (u.hostname or "").lower()
         if host in ("localhost", "127.0.0.1", "::1") and (u.port or 80) == PORT:
             return "arena"
-        if host == "autodarts.io" or host.endswith(".autodarts.io"):
-            return "autodarts"  # auch login.autodarts.io (Anmeldung)
+        if "autodarts" in host or "autodarts" in (title or "").lower():
+            return "autodarts"  # auch login.autodarts.io (Anmeldung) und Seiten mit Titel „Autodarts …“
         return "other"
+
+    @classmethod
+    def kp(cls, p):
+        return cls.kind((p or {}).get("url"), (p or {}).get("title"))
 
     @classmethod
     def pages(cls):
@@ -321,7 +325,7 @@ class Screen:
         """Autodarts im Hintergrund-Tab vorladen, damit das Umschalten sofort geht."""
         try:
             with cls.lock:
-                if not any(cls.kind(t.get("url")) == "autodarts" for t in cls.pages()):
+                if not any(cls.kp(t) == "autodarts" for t in cls.pages()):
                     cls.new_tab(ad_home(), True)
         except Exception as e:
             print("Autodarts-Tab nicht vorgeladen: %s" % e)
@@ -347,10 +351,10 @@ class Screen:
             return {"browser": False, "canStart": bool(find_browser()) and not NO_BROWSER}
         pages = cls.pages()
         t = cls.visible(pages)
-        ad = next((p.get("url") for p in pages if cls.kind(p.get("url")) == "autodarts"), "")
+        a = t if cls.kp(t) == "autodarts" else next((p for p in pages if cls.kp(p) == "autodarts"), None)
         home = ad_home()
-        return {"browser": True, "active": cls.kind(t and t.get("url")), "title": (t or {}).get("title", ""),
-                "tabs": [cls.kind(p.get("url")) for p in pages], "adUrl": ad, "adHome": home if home != AD_WEB else ""}
+        return {"browser": True, "active": cls.kp(t), "title": (t or {}).get("title", ""), "url": (t or {}).get("url", ""),
+                "tabs": [cls.kp(p) for p in pages], "adUrl": (a or {}).get("url", ""), "adHome": home if home != AD_WEB else ""}
 
     @classmethod
     def switch(cls, to):
@@ -362,7 +366,7 @@ class Screen:
                     threading.Thread(target=cls.preload, daemon=True).start()
                     return
             pages = cls.pages()
-            t = next((p for p in pages if cls.kind(p.get("url")) == to), None)
+            t = next((p for p in pages if cls.kp(p) == to), None)
             if t:
                 cdp_http("/json/activate/" + t["id"])
                 home = ad_home()
@@ -383,7 +387,10 @@ class Screen:
             except OSError:
                 pass
             return
-        t = next((p for p in cls.pages() if cls.kind(p.get("url")) == "autodarts"), None)
+        pages = cls.pages()
+        t = cls.visible(pages)  # bevorzugt den Autodarts-Tab, der gerade zu sehen ist
+        if cls.kp(t) != "autodarts":
+            t = next((p for p in pages if cls.kp(p) == "autodarts"), None)
         if not t:
             raise OSError("Kein Autodarts-Tab am PC offen.")
         with open(AD_HOME_FILE, "w", encoding="utf-8") as f:
