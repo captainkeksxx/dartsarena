@@ -1805,6 +1805,39 @@ body.navopen .nav-dim{opacity:1;pointer-events:auto}
 #rcOv .rc-in input{flex:1 1 160px;min-width:0}
 #rcOv .rc-in button{padding:9px 12px;border-radius:11px;font-weight:800}
 #rcOv .rc-help{color:var(--muted);font-size:.78rem;padding:0 10px 10px}
+/* Seitenmenü kompakt: oben Umschalter, darunter aufklappbare Zeilen (einmal einrichten) */
+.sidenav .sn-sec{padding:10px 12px}
+.sidenav .sn-h{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 6px}
+.sidenav .sn-sec .segsw button{padding:12px 4px}
+.sidenav .sn-sec .segsw button b{font-size:1rem;white-space:nowrap}
+.sn-mini{font-size:.78rem;padding:4px 8px;text-transform:none;letter-spacing:0;border-radius:9px}
+#scrInfo:empty{display:none}
+.adi{display:inline-block;width:1em;height:1em;vertical-align:-.12em;border-radius:50%;background:radial-gradient(circle,#2f8cff 0 18%,transparent 19% 38%,#2f8cff 39% 56%,transparent 57% 74%,#2f8cff 75%)}
+.segsw button.active .adi{background:radial-gradient(circle,#05211b 0 18%,transparent 19% 38%,#05211b 39% 56%,transparent 57% 74%,#05211b 75%)}
+.sn-grp{font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:800;margin:18px 4px 6px}
+.sn-list{background:var(--glass);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.sn-row{display:block;border-top:1px solid var(--line)}
+.sn-row:first-child{border-top:0}
+.sn-row[hidden]{display:none}
+.sn-row>summary,.sn-tog{display:flex;align-items:center;gap:12px;padding:12px;cursor:pointer;list-style:none}
+.sn-row>summary::-webkit-details-marker{display:none}
+.sn-row>summary::after{content:'›';margin-left:auto;font-size:1.4rem;line-height:1;color:var(--muted);transition:transform .2s}
+.sn-row[open]>summary::after{transform:rotate(90deg)}
+.sn-row .ri{width:34px;height:34px;flex:none;display:grid;place-items:center;border-radius:10px;background:rgba(255,255,255,.06);font-size:1.05rem}
+.sn-row .rt{display:flex;flex-direction:column;min-width:0;flex:1}
+.sn-row .rt b{font-size:.95rem}
+.sn-row .rt small{color:var(--muted);font-size:.76rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sn-row .rb{padding:0 12px 12px}
+.sn-row .rb .help{font-size:.78rem;margin-top:8px}
+.sn-tog{margin:0;font-size:inherit;text-transform:none;letter-spacing:0;color:var(--text);font-weight:inherit}
+.sn-tog .rt b{color:var(--text)}
+.sn-tog .rt small{white-space:normal}
+.sn-tog input{appearance:none;-webkit-appearance:none;flex:none;width:46px;height:28px;border-radius:14px;background:rgba(255,255,255,.14);position:relative;margin:0;cursor:pointer;transition:background .2s}
+.sn-tog input::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s}
+.sn-tog input:checked{background:var(--grad)}
+.sn-tog input:checked::after{transform:translateX(18px)}
+.sn-tog input:disabled{opacity:.4}
+.sn-tog:has(input:disabled){cursor:default}
 .sidenav .handysw{margin:0}
 .sidenav .handysw .segsw{max-width:none}
 .sidenav .handysw .segsw button{flex-direction:column;gap:3px;padding:10px 4px}
@@ -1825,45 +1858,48 @@ body:not(.in-ad) #adBox{display:none}
 <div class="nav-dim" id="navDim"></div>
 <aside class="sidenav" id="sideNav" aria-hidden="true">
  <div class="sn-top"><div class="brand">DARTS <span>ARENA</span></div><button type="button" class="ghost sn-x" id="navClose" aria-label="Menü schließen">✕</button></div>
- <div class="sn-sec" id="inputSec"><div class="sn-h">🎯 Eingabe</div>
+ <!-- Oft gebraucht: Eingabe, Monitor am PC, Handyansicht -->
+ <div class="sn-sec" id="inputSec"><div class="sn-h">Eingabe</div>
   <div class="segsw" id="inputSw">
-   <button type="button" data-v="manual"><b>✋ Manuell</b><small>Tastenfeld</small></button>
-   <button type="button" data-v="autodarts"><b>🎥 Autodarts</b><small>automatisch</small></button>
+   <button type="button" data-v="manual"><b>✋ Manuell</b></button>
+   <button type="button" data-v="autodarts"><b>🎥 Autodetection</b></button>
   </div>
-  <div class="help" id="inputHelp"></div>
+  <div class="help" id="inputHelp" hidden></div>
  </div>
- <div class="sn-sec" id="scrBox" hidden><div class="sn-h">🖥️ Monitor am PC</div>
+ <div class="sn-sec" id="scrBox" hidden><div class="sn-h">Monitor am PC<button type="button" class="ghost sn-mini" id="scrRemote">🖐️ Fernbedienung</button></div>
   <div class="segsw" id="scrSw">
-   <button type="button" data-v="arena"><b>🎯 DartsArena</b><small>Spiele</small></button>
-   <button type="button" data-v="autodarts"><b>🎥 Autodarts</b><small>play.autodarts.io</small></button>
+   <button type="button" data-v="arena"><b>🏟️ DartsArena</b></button>
+   <button type="button" data-v="autodarts"><b><i class="adi" aria-hidden="true"></i> Autodarts</b></button>
   </div>
-  <button type="button" class="secondary sn-btn" id="scrRemote">🖐️ Fernbedienung – PC-Bildschirm antippen</button>
   <div class="help" id="scrInfo"></div>
-  <div class="scr-ad" id="scrAd" hidden><div class="help">Autodarts am PC zeigt: <b class="u" id="scrAdUrl"></b></div>
-   <button type="button" class="secondary sn-btn" id="scrPin">📌 Diese Seite merken</button>
-   <div class="help" id="scrHome"></div></div>
  </div>
- <div class="sn-sec" id="adBox"><div class="sn-h">🎥 Autodarts-Adresse</div>
-  <div class="sn-addr"><input id="adHost" placeholder="automatisch" spellcheck="false" autocomplete="off" autocapitalize="off" inputmode="url" aria-label="IP-Adresse"><span>:</span><input id="adPort" placeholder="3180" inputmode="numeric" autocomplete="off" aria-label="Port"></div>
-  <input type="hidden" id="adUrl">
-  <button type="button" class="secondary sn-btn" id="adTest">Verbindung testen</button>
-  <div class="adtest hidden" id="adTestOut"></div>
-  <div class="help">Leer = automatisch über <b>darts_server.py</b> bzw. <b>localhost:3180</b>. Nur ausfüllen, wenn Autodarts auf einem anderen PC läuft, z. B. <b>192.168.0.20</b> : <b>3180</b>.</div>
+ <div class="sn-sec"><div class="sn-h">Handyansicht</div>
+  <div class="handysw" id="handySw"><div class="segsw"><button type="button" data-v="1"><b>📱 Ja</b></button><button type="button" data-v="0"><b>🖥️ Nein</b></button></div></div>
  </div>
- <div class="sn-sec"><div class="sn-h">📱 Handyansicht</div>
-  <div class="handysw" id="handySw"><div class="segsw"><button type="button" data-v="1"><b>Ja</b><small>kompakt</small></button><button type="button" data-v="0"><b>Nein</b><small>groß</small></button></div></div>
- </div>
- <div class="sn-sec" id="shareBox"><div class="sn-h">📲 Auf Handy / Tablet öffnen</div>
-  <div class="share-in"><div id="qr"></div><div class="sn-share"><div class="share-url" id="shareUrl">…</div><div class="help" id="shareHelp"></div></div></div>
- </div>
- <div class="sn-sec" id="mirrorBox"><div class="sn-h">🔗 Andere Geräte</div>
-  <label class="check"><input type="checkbox" id="mirrorOn" checked> Geräte spiegeln – alle Geräte zeigen dasselbe Spiel</label><div class="help" id="mirrorInfo"></div>
+ <!-- Einmal einrichten: aufklappbare Zeilen -->
+ <div class="sn-grp">Verbindung &amp; Geräte</div>
+ <div class="sn-list" id="snList">
+  <details class="sn-row" id="adBox"><summary><span class="ri">🎥</span><span class="rt"><b>Autodarts-Adresse</b><small id="adSum">automatisch</small></span></summary>
+   <div class="rb">
+    <div class="sn-addr"><input id="adHost" placeholder="automatisch" spellcheck="false" autocomplete="off" autocapitalize="off" inputmode="url" aria-label="IP-Adresse"><span>:</span><input id="adPort" placeholder="3180" inputmode="numeric" autocomplete="off" aria-label="Port"></div>
+    <input type="hidden" id="adUrl">
+    <button type="button" class="secondary sn-btn" id="adTest">Verbindung testen</button>
+    <div class="adtest hidden" id="adTestOut"></div>
+    <div class="help">Leer = automatisch über den PC. Nur ausfüllen, wenn Autodarts auf einem anderen PC läuft.</div>
+   </div></details>
+  <details class="sn-row" id="shareBox"><summary><span class="ri">📲</span><span class="rt"><b>Handy / Tablet verbinden</b><small id="shareSum">QR-Code</small></span></summary>
+   <div class="rb"><div class="share-in"><div id="qr"></div><div class="sn-share"><div class="share-url" id="shareUrl">…</div><div class="help" id="shareHelp"></div></div></div></div></details>
+  <details class="sn-row" id="scrAdRow" hidden><summary><span class="ri">📌</span><span class="rt"><b>Autodarts-Seite am PC</b><small id="scrAdSum">merken</small></span></summary>
+   <div class="rb"><div class="scr-ad" id="scrAd" hidden><div class="help">Autodarts am PC zeigt: <b class="u" id="scrAdUrl"></b></div>
+    <button type="button" class="secondary sn-btn" id="scrPin">📌 Diese Seite merken</button>
+    <div class="help" id="scrHome"></div></div></div></details>
+  <label class="sn-row sn-tog" id="mirrorBox"><span class="ri">🔗</span><span class="rt"><b>Geräte spiegeln</b><small id="mirrorInfo"></small></span><input type="checkbox" id="mirrorOn" checked></label>
  </div>
 </aside>
 
 <!-- Fernbedienung für den Monitor am PC (Bild vom PC, Antippen = Klick, Wischen = Scrollen, Text tippen) -->
 <div class="dialog hidden" id="rcOv">
- <div class="rc-bar"><button type="button" class="secondary" data-to="arena">🎯 DartsArena</button><button type="button" class="secondary" data-to="autodarts">🎥 Autodarts</button><span class="rc-sp"></span>
+ <div class="rc-bar"><button type="button" class="secondary" data-to="arena">🏟️ DartsArena</button><button type="button" class="secondary" data-to="autodarts"><i class="adi" aria-hidden="true"></i> Autodarts</button><span class="rc-sp"></span>
   <button type="button" class="ghost" data-k="back" aria-label="Seite zurück">←</button><button type="button" class="ghost" data-k="reload" aria-label="Neu laden">⟳</button><button type="button" class="ghost" id="rcX" aria-label="Schließen">✕</button></div>
  <div class="rc-view"><img id="rcImg" alt=""><div class="rc-msg" id="rcMsg">Verbinde …</div></div>
  <div class="rc-in"><input id="rcText" placeholder="Text für das angetippte Feld" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" class="secondary" id="rcSend">Senden</button>
@@ -2562,7 +2598,7 @@ $('addPlayer').onclick=()=>{roster.push('Spieler '+(roster.length+1));pcolors.pu
 renderRoster();
 
 let inputMode=store.get('input','manual');
-function syncInputSw(){$('inputSw').querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.v===inputMode));$('inputPill').textContent=inputMode==='autodarts'?'🎥 Autodarts':'✋ Manuell';
+function syncInputSw(){$('inputSw').querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.v===inputMode));$('inputPill').textContent=inputMode==='autodarts'?'🎥 Autodetection':'✋ Manuell';
  $('inputHelp').textContent=inputMode==='autodarts'?'Würfe werden automatisch erkannt – große Anzeige für den Bildschirm am Board.':'Eingabe per Tastenfeld auf Handy, Tablet oder PC.';document.body.classList.toggle('in-ad',inputMode==='autodarts')}
 $('inputSw').querySelectorAll('button').forEach(b=>b.onclick=()=>{inputMode=b.dataset.v;store.set('input',inputMode);syncInputSw();validateMode()});
 // Seitenmenü (Band von links, ☰ oben links im Spielmenü)
@@ -2574,8 +2610,9 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&Nav.isOpen())Nav.cl
 // Autodarts-Adresse: IP + Port → darts.adUrl („host:port“, leer = automatisch)
 function adSplit(u){u=(u||'').trim();const m=u.match(/^([^:\/]+):(\d+)\/?$/);return m?[m[1],m[2]]:[u,'']}
 function adJoin(){const h=$('adHost').value.trim(),p=$('adPort').value.trim().replace(/\D/g,'');return h?(p&&!/:\d+\/?$/.test(h)?h.replace(/\/+$/,'')+':'+p:h):''}
-function adSave(){$('adUrl').value=adJoin();store.set('adUrl',$('adUrl').value);AD.url=null}
-{const [h,p]=adSplit(store.get('adUrl',''));$('adHost').value=h;$('adPort').value=p;$('adUrl').value=adJoin()}
+function adSum(){$('adSum').textContent=$('adUrl').value||'automatisch'}
+function adSave(){$('adUrl').value=adJoin();store.set('adUrl',$('adUrl').value);AD.url=null;adSum()}
+{const [h,p]=adSplit(store.get('adUrl',''));$('adHost').value=h;$('adPort').value=p;$('adUrl').value=adJoin();adSum()}
 $('adHost').onchange=adSave;$('adPort').onchange=adSave;
 $('adTest').onclick=async()=>{
  adSave();
@@ -2596,7 +2633,7 @@ $('botDlg').onclick=e=>{if(e.target.id==='botDlg')$('botDlg').classList.add('hid
   help.innerHTML='Die Seite ist gerade als Datei geöffnet. Starte <b>darts_server.py</b> (Windows: <b>Darts-Starten.bat</b>) – dann stehen hier die Adresse und ein QR-Code für Handy und Tablet im selben WLAN.';return}
  let url=location.origin+'/';
  try{const j=await (await fetch('/info.json',{cache:'no-store'})).json();if(j.lan&&/^(localhost|127\.|\[::1\])/.test(location.hostname))url=j.lan+'/'}catch(e){}
- urlEl.textContent=url;help.textContent='Im selben WLAN im Browser öffnen oder QR-Code scannen. Tipp: „Zum Startbildschirm hinzufügen“ macht daraus eine App.';
+ urlEl.textContent=url;$('shareSum').textContent=url.replace(/^https?:\/\//,'').replace(/\/$/,'');help.textContent='Im selben WLAN scannen oder im Browser öffnen.';
  const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';
  s.onload=()=>{try{const q=qrcode(0,'M');q.addData(url);q.make();$('qr').innerHTML=q.createImgTag(4,8)}catch(e){}};
  document.head.append(s);
@@ -6523,13 +6560,13 @@ const gameName=g=>Object.keys(GAMES).find(k=>GAMES[k]===g)||null;
   }
  }
  function mirrorInfo(t){const el=$('mirrorInfo');if(!el)return;
-  el.textContent=t||(!Sync.on?'Aus – dieses Gerät spielt für sich.':ok?'An – Spiel, Bildschirm und Einstellungen laufen auf allen Geräten synchron. Autodarts hört auf '+(Sync.isLeader()?'diesem Gerät':'einem anderen Gerät')+' mit.':'Verbinde …');updatePill()}
+  el.textContent=t||(!Sync.on?'Aus – nur dieses Gerät':ok?'An – alle zeigen dasselbe Spiel':'Verbinde …');updatePill()}
  Sync.start=()=>{if(Sync.on||!want())return mirrorInfo();Sync.on=true;seq=0;first=true;lastSent='';loop(++gen);mirrorInfo()};
  Sync.restart=()=>{Sync.on=false;ok=false;gen++;Sync.start();if(!Sync.on)Sync.ensureAD()};
  Sync.stop=()=>{Sync.on=false;ok=false;gen++;Sync.ensureAD();mirrorInfo()};
  $('mirrorOn').checked=store.get('mirror',true);
  $('mirrorOn').onchange=()=>{localStorage.setItem('darts.mirror',JSON.stringify($('mirrorOn').checked));if($('mirrorOn').checked)Sync.start();else Sync.stop()};
- if(!location.protocol.startsWith('http')){$('mirrorOn').disabled=true;mirrorInfo('Nur wenn die Seite über darts_server.py geöffnet ist.')}
+ if(!location.protocol.startsWith('http')){$('mirrorOn').disabled=true;mirrorInfo('Nur über den PC-Server')}
  else Sync.start();
 })();
 
@@ -6826,14 +6863,13 @@ else if(localStorage.getItem('darts.input')==null)setTimeout(()=>Nav.open(),300)
   try{const r=await fetch(base()+path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:c.signal,cache:'no-store'}:{cache:'no-store',signal:c.signal});
    if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}finally{clearTimeout(t)}}
  function show(j,err){st=j;
-  const ok=j&&(j.browser||j.canStart);box.hidden=!ok;if(!ok)return;
+  const ok=j&&(j.browser||j.canStart);box.hidden=!ok;if(!ok){$('scrAdRow').hidden=true;return}
   sw.querySelectorAll('button').forEach(b=>b.classList.toggle('active',!!j.browser&&j.active===b.dataset.v));
   ov.querySelectorAll('[data-to]').forEach(b=>b.classList.toggle('active',!!j.browser&&j.active===b.dataset.to));
-  info.innerHTML=err||j.error?'⚠️ '+(err||j.error):!j.browser?'Der Monitor-Browser am PC ist zu. Antippen startet ihn (Chrome/Edge im Vollbild).':
-   'Der PC zeigt gerade <b>'+(j.active==='arena'?'DartsArena':j.active==='autodarts'?'Autodarts':'eine andere Seite')+'</b>. Bei Autodarts einmal über die Fernbedienung anmelden – bleibt gespeichert.';
+  info.textContent=err||j.error?'⚠️ '+(err||j.error):!j.browser?'Browser am PC ist zu – Antippen startet ihn.':j.active==='other'?'PC zeigt eine andere Seite':'';
   // Adresse des Autodarts-Tabs (im Vollbild am PC nicht sichtbar) + als Autodarts-Seite merken (z. B. angepinntes Board)
   if(j.browser&&j.active==='other'&&j.url)info.append(' ('+j.url+')');
-  const ad=$('scrAd');ad.hidden=!(j.browser&&j.adUrl);if(ad.hidden)return;
+  const ad=$('scrAd');ad.hidden=!(j.browser&&j.adUrl);$('scrAdRow').hidden=ad.hidden&&!j.adHome;$('scrAdSum').textContent=j.adHome?'Gemerkt: '+j.adHome.replace(/^https?:\/\//,''):'nicht gemerkt';if(ad.hidden)return;
   $('scrAdUrl').textContent=j.adUrl;$('scrPin').hidden=j.adUrl===j.adHome;
   const h=$('scrHome');h.textContent='';
   if(j.adHome){h.append('📌 Gemerkt: ');const b=document.createElement('b');b.textContent=j.adHome;h.append(b,' – „Autodarts“ öffnet immer diese Seite (außer ein Spiel läuft). ');
@@ -6841,7 +6877,7 @@ else if(localStorage.getItem('darts.input')==null)setTimeout(()=>Nav.open(),300)
   else h.textContent='Gemerkte Seite: „Autodarts“ springt dann immer dorthin zurück (z. B. das angepinnte Board).'}
  async function pin(on){try{show(await api('/screen',{pin:on},8000))}catch(e){show(st,'PC antwortet nicht ('+(e.message||e)+').')}}
  $('scrPin').onclick=()=>pin(true);
- async function refresh(){try{show(await api('/screen',null,4000))}catch(e){box.hidden=true}}
+ async function refresh(){try{show(await api('/screen',null,4000))}catch(e){box.hidden=true;$('scrAdRow').hidden=true}}
  async function go(to){if(busy)return;busy=true;const b=sw.querySelector('[data-v="'+to+'"]');if(b)b.classList.add('busy');
   try{show(await api('/screen',{to},20000))}catch(e){show(st||{browser:true},'PC antwortet nicht ('+(e.message||e)+').')}
   busy=false;if(b)b.classList.remove('busy');if(!ov.classList.contains('hidden'))shot()}

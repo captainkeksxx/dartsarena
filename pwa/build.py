@@ -34,20 +34,16 @@ HEAD = ('<link rel="manifest" href="manifest.webmanifest">\n'
 
 
 PCLINK = """<style>
-#pcBox .pc-now{font-weight:700;color:var(--muted);font-size:.85rem;margin:-2px 0 6px}
-#pcBox .pc-now b{color:var(--acc,#3fb68b)}
-#pcBox button{width:100%;margin-top:8px}
+#pcBox .rb>button{width:100%;margin-top:8px}
 #pcBox .row{display:flex;gap:6px;align-items:center;margin-top:8px}
 #pcBox input{min-width:0}
 #pcBox .pc-host{flex:3}#pcBox .pc-port{flex:1;min-width:72px;max-width:92px}
 #pcBox .pc-err{color:#ff8a80;font-weight:700}
-#pcBox.need{border-color:#ff8a80}
+#pcBox.need .rt small{color:#ff8a80}
 #pcBox .pc-qr{display:flex;gap:12px;align-items:center;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
 #pcBox .pc-qr[hidden]{display:none}
-#pcBox .pc-mir{margin-top:10px}
-#pcBox .pc-mir .check{margin:0}
-#pcQrImg{background:#fff;border-radius:12px;padding:6px;line-height:0;flex:none}
-#pcQrImg img{width:116px;height:116px;display:block}
+#pcQrImg{background:#fff;border-radius:10px;padding:5px;line-height:0;flex:none}
+#pcQrImg img{width:92px;height:92px;display:block}
 #pcBox .pc-qr .help{margin:0}
 #pcBox .pc-qr b.u{color:var(--acc,#3fb68b);word-break:break-all}
 .qrscan{position:fixed;inset:0;z-index:300;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center}
@@ -57,46 +53,43 @@ PCLINK = """<style>
 .qrscan button{position:relative}
 </style>
 <script>
-// Handy-App: Autodarts läuft über den PC → Seitenmenü bekommt den Kasten „PC mit DartsArena“ (Adresse, QR-Scan).
+// Handy-App: Autodarts läuft über den PC → im Seitenmenü unter „Verbindung & Geräte“ die Zeile „PC verbinden“ (QR-Scan, IP:Port, QR für andere).
 // Handy-App (Pages): „Autodarts“ wechselt zur PC-Seite. Android-App: Würfe direkt vom PC-Server (adUrl), bleibt hier.
 (function(){
  const K='darts.pcAddr',APK=!!window.DA_APK,$i=id=>document.getElementById(id);
  const get=()=>{try{return JSON.parse(localStorage.getItem(K)||'null')}catch(e){return null}};
  const url=a=>'http://'+a.host+':'+(a.port||8780)+'/?app=1';
  ['adBox','shareBox'].concat(APK?[]:['mirrorBox']).forEach(id=>{const e=$i(id);if(e)e.style.display='none'});
- const sw=$i('inputSw'),sec=$i('inputSec');if(!sw||!sec)return;
+ const sw=$i('inputSw'),list=$i('snList');if(!sw||!list)return;
  const bA=sw.querySelector('[data-v="autodarts"]'),bM=sw.querySelector('[data-v="manual"]');
- bA.querySelector('small').textContent='über den PC';
- const box=document.createElement('div');box.className='sn-sec';box.id='pcBox';
- box.innerHTML='<div class="sn-h">🖥️ PC mit DartsArena</div><div class="pc-now" id="pcNow"></div>'+
+ const box=document.createElement('details');box.className='sn-row';box.id='pcBox';
+ box.innerHTML='<summary><span class="ri">🖥️</span><span class="rt"><b>PC verbinden</b><small id="pcNow"></small></span></summary><div class="rb">'+
   '<button type="button" class="pcscan" id="pcScan">📷 QR-Code vom PC scannen</button>'+
   '<div class="row"><input class="pc-host" id="pcHost" placeholder="192.168.178.20" inputmode="url" autocapitalize="off" spellcheck="false" autocomplete="off" aria-label="IP-Adresse"><span>:</span><input class="pc-port" id="pcPort" placeholder="8780" inputmode="numeric" aria-label="Port"></div>'+
   '<button type="button" class="secondary" id="pcGo">Speichern &amp; verbinden</button><div class="help pc-err" id="pcErr" hidden></div>'+
-  '<div class="pc-qr" id="pcQr" hidden><div id="pcQrImg"></div><div class="help"><b>Für andere Geräte:</b> scannen öffnet die PC-Seite, dort zeigen alle dasselbe Spiel (Geräte spiegeln).<br><b class="u" id="pcQrUrl"></b></div></div>'+
-  '<div class="help">Am PC im Spielmenü oben links ☰ antippen – unter „📲 Auf Handy / Tablet öffnen“ stehen QR-Code und Adresse. Am PC muss DartsArena laufen (Darts-Starten-Sync.bat bzw. Autostart), Handy/Tablet im selben WLAN.</div>';
- sec.after(box);
- // Android-App: „Geräte spiegeln“ direkt unter dem PC-Kasten (läuft über den PC-Server)
- const mb=$i('mirrorBox');if(APK&&mb){mb.className='pc-mir';mb.querySelector('.sn-h').remove();box.insertBefore(mb,$i('pcQr'));
-  $i('mirrorOn').addEventListener('change',()=>{if($i('mirrorOn').checked)err('')})}
- const err=t=>{const e=$i('pcErr');e.hidden=!t;e.textContent=t?'⚠️ '+t:'';box.classList.toggle('need',!!t)};
+  '<div class="help">QR-Code am PC: ☰ → „Handy / Tablet verbinden“. Gleiches WLAN.</div>'+
+  '<div class="pc-qr" id="pcQr" hidden><div id="pcQrImg"></div><div class="help"><b>Für andere Geräte</b> – öffnet die PC-Seite.<br><b class="u" id="pcQrUrl"></b></div></div></div>';
+ list.prepend(box);
+ // Android-App: „Geräte spiegeln“ läuft über den PC-Server
+ if(APK)$i('mirrorOn').addEventListener('change',()=>{if($i('mirrorOn').checked)err('')});
+ const err=t=>{const e=$i('pcErr');e.hidden=!t;e.textContent=t?'⚠️ '+t:'';box.classList.toggle('need',!!t);if(t){box.open=true;Nav.open()}};
  // QR-Code der PC-Seite für andere Geräte (qrcode.js liegt in der App, geht auch ohne Internet)
  let qrFor='';const loadQR=()=>window.qrcode?Promise.resolve():new Promise((ok,no)=>{const e=document.createElement('script');e.src='qrcode.js';e.onload=ok;e.onerror=no;document.head.appendChild(e)});
  function showQR(a){const q=$i('pcQr');if(!a){q.hidden=true;qrFor='';return}
   const u='http://'+a.host+':'+(a.port||8780)+'/';$i('pcQrUrl').textContent=u;if(u===qrFor){q.hidden=false;return}
   qrFor=u;loadQR().then(()=>{if(qrFor!==u)return;const c=qrcode(0,'M');c.addData(u);c.make();$i('pcQrImg').innerHTML=c.createImgTag(4,8);q.hidden=false}).catch(()=>{q.hidden=true})}
  function label(){const a=get();showQR(a);
-  $i('pcNow').innerHTML=a?'Gespeichert: <b>'+a.host+(a.port&&a.port!=8780?':'+a.port:'')+'</b>'+(APK&&inputMode==='autodarts'?' · verbunden':''):'Noch keine PC-Adresse – einmal scannen oder eintragen.';
+  $i('pcNow').textContent=a?a.host+(a.port&&a.port!=8780?':'+a.port:'')+(APK&&inputMode==='autodarts'?' · verbunden':''):'Noch nicht eingerichtet';
   if(a&&document.activeElement!==$i('pcHost')&&document.activeElement!==$i('pcPort')){$i('pcHost').value=a.host;$i('pcPort').value=a.port&&a.port!=8780?a.port:''}}
  const orig=bA.onclick;
  // Android-App: vorher kurz prüfen, ob der PC antwortet – sonst Fehler im Kasten statt stummem „nicht erreichbar“ im Spiel
  async function go(a){err('');if(!APK){location.href=url(a);return}
-  const u='http://'+a.host+':'+(a.port||8780),sm=bA.querySelector('small');
+  const u='http://'+a.host+':'+(a.port||8780),sm=$i('pcNow');
   sm.textContent='verbinde …';let e='';
   const t=async(opt)=>{const c=new AbortController(),tm=setTimeout(()=>c.abort(),4000);try{return await fetch(u+'/api/state',{cache:'no-store',signal:c.signal,...opt})}finally{clearTimeout(tm)}};
   try{const r=await t({});if(r.status===502)e='PC antwortet, aber Autodarts (Board Manager) dort nicht.'}
   catch(x){try{await t({mode:'no-cors'});e='PC antwortet, aber der Server dort ist zu alt. Am Dart-PC die Startdatei mit Auto-Update (…-sync…) neu starten.'}
    catch(x2){e='PC '+a.host+':'+(a.port||8780)+' nicht erreichbar. Läuft DartsArena am PC, gleiches WLAN, Adresse richtig? Android: App-Info → Berechtigungen → „Geräte in der Nähe“ erlauben. ('+(x2&&x2.message||x2)+')'}}
-  sm.textContent='über den PC';
   if(e){err(e);if(inputMode==='autodarts')bM.click();label();return}
   $('adUrl').value=u;store.set('adUrl',u);AD.url=null;orig.call(bA);label()}
  bA.onclick=()=>{const a=get();if(a)go(a);else{err('Erst die PC-Adresse scannen oder eintragen.');$i('pcHost').focus()}};
@@ -224,9 +217,9 @@ REPL = [
     ("const want=()=>location.protocol.startsWith('http')&&store.get('mirror',true);",
      "const want=()=>false;" if not APK else "const want=()=>!!syncBase()&&store.get('mirror',false);"),
     ("$('mirrorOn').checked=store.get('mirror',true);", "$('mirrorOn').checked=store.get('mirror',false);"),
-    ("if(!location.protocol.startsWith('http')){$('mirrorOn').disabled=true;mirrorInfo('Nur wenn die Seite über darts_server.py geöffnet ist.')}",
+    ("if(!location.protocol.startsWith('http')){$('mirrorOn').disabled=true;mirrorInfo('Nur über den PC-Server')}",
      "if(true){$('mirrorOn').disabled=true;$('mirrorOn').checked=false;mirrorInfo('Nur am PC über darts_server.py.')}" if not APK else
-     "if(!syncBase()){$('mirrorOn').disabled=true;$('mirrorOn').checked=false;mirrorInfo('Erst die PC-Adresse speichern (QR-Code scannen oder eintragen).')}"),
+     "if(!syncBase()){$('mirrorOn').disabled=true;$('mirrorOn').checked=false;mirrorInfo('Erst PC verbinden')}"),
     # Adresse zum Teilen = diese Seite
     ("let url=location.origin+'/';", "let url=location.href.split(/[?#]/)[0];"),
     # App-Name auf dem iPad-Startbildschirm
