@@ -1812,6 +1812,19 @@ body.navopen .nav-dim{opacity:1;pointer-events:auto}
 .sidenav .sn-sec .segsw button b{font-size:1rem;white-space:nowrap}
 .sn-mini{font-size:.78rem;padding:4px 8px;text-transform:none;letter-spacing:0;border-radius:9px}
 #scrInfo:empty{display:none}
+/* Board-Manager-Status (Autodetection): Chip im Spielmenü + Zeile im Seitenmenü */
+.setup-bar .bmchip{font-size:.82rem;font-weight:800;padding:7px 12px;border-radius:99px;border:1px solid var(--line);background:var(--glass);color:var(--muted);white-space:nowrap}
+.bmchip.run{color:#5be37f;border-color:rgba(91,227,127,.4)}
+.bmchip.stop{color:#fff;background:#c62839;border-color:#ff5c6c;animation:bmPulse 1.6s ease-in-out infinite}
+.bmchip.off{color:#ffc7cd;border-color:rgba(255,92,108,.5)}
+.bmchip.busy{color:var(--text)}
+@keyframes bmPulse{50%{box-shadow:0 0 0 6px rgba(255,92,108,.25)}}
+.bmrow{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:.82rem;font-weight:700;color:var(--muted)}
+.bmrow[hidden]{display:none}
+.bmrow .bmtxt{flex:1}
+.bmrow .bmdot{width:9px;height:9px;border-radius:50%;background:var(--muted);flex:none}
+.bmrow.run .bmdot{background:#5be37f}.bmrow.stop .bmdot{background:#ff5c6c}.bmrow.off .bmdot{background:#ff9aa5}.bmrow.busy .bmdot{background:#ffd23d}
+.bmrow.stop .bmtxt{color:#ff8a95}
 .adi{display:inline-block;width:1em;height:1em;vertical-align:-.12em;border-radius:50%;background:radial-gradient(circle,#2f8cff 0 18%,transparent 19% 38%,#2f8cff 39% 56%,transparent 57% 74%,#2f8cff 75%)}
 .segsw button.active .adi{background:radial-gradient(circle,#05211b 0 18%,transparent 19% 38%,#05211b 39% 56%,transparent 57% 74%,#05211b 75%)}
 .sn-grp{font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:800;margin:18px 4px 6px}
@@ -1865,6 +1878,7 @@ body:not(.in-ad) #adBox{display:none}
    <button type="button" data-v="autodarts"><b>🎥 Autodetection</b></button>
   </div>
   <div class="help" id="inputHelp" hidden></div>
+  <div class="bmrow" id="bmRow" hidden><span class="bmdot"></span><span class="bmtxt" id="bmTxt"></span><button type="button" class="ghost sn-mini" id="bmBtn">Testen</button></div>
  </div>
  <div class="sn-sec" id="scrBox" hidden><div class="sn-h">Monitor am PC<button type="button" class="ghost sn-mini" id="scrRemote">🖐️ Fernbedienung</button></div>
   <div class="segsw" id="scrSw">
@@ -1909,7 +1923,7 @@ body:not(.in-ad) #adBox{display:none}
 
 <!-- 2. Spieler + Spiel auf einer Seite -->
 <section id="scrSetup" class="stage-pick">
- <div class="setup-bar"><button type="button" class="ghost navbtn" id="navOpen" aria-label="Menü: Eingabe und Verbindung"><span class="nb-ico">☰</span><span class="inpill" id="inputPill"></span></button></div>
+ <div class="setup-bar"><button type="button" class="ghost navbtn" id="navOpen" aria-label="Menü: Eingabe und Verbindung"><span class="nb-ico">☰</span><span class="inpill" id="inputPill"></span></button><button type="button" class="bmchip" id="bmChip" hidden></button></div>
  <div class="setup-grid">
   <div class="col-pl">
    <h2>Spieler</h2>
@@ -2600,7 +2614,7 @@ renderRoster();
 let inputMode=store.get('input','manual');
 function syncInputSw(){$('inputSw').querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.v===inputMode));$('inputPill').textContent=inputMode==='autodarts'?'🎥 Autodetection':'✋ Manuell';
  $('inputHelp').textContent=inputMode==='autodarts'?'Würfe werden automatisch erkannt – große Anzeige für den Bildschirm am Board.':'Eingabe per Tastenfeld auf Handy, Tablet oder PC.';document.body.classList.toggle('in-ad',inputMode==='autodarts')}
-$('inputSw').querySelectorAll('button').forEach(b=>b.onclick=()=>{inputMode=b.dataset.v;store.set('input',inputMode);syncInputSw();validateMode()});
+$('inputSw').querySelectorAll('button').forEach(b=>b.onclick=()=>{inputMode=b.dataset.v;store.set('input',inputMode);syncInputSw();validateMode();if(window.BM)BM.poll()});
 // Seitenmenü (Band von links, ☰ oben links im Spielmenü)
 var Nav={isOpen:()=>document.body.classList.contains('navopen'),
  open(){document.body.classList.add('navopen');$('sideNav').setAttribute('aria-hidden','false')},
@@ -3615,17 +3629,18 @@ AD.startBoard=async()=>{
  if(!run){AD.starting=false;AD.startErr=ok?'Autodarts startet nicht. Bitte in Autodarts Desktop nachsehen (Kameras / Kalibrierung).':'Der Start-Befehl wurde nicht angenommen. Bitte Autodarts Desktop öffnen und dort „Start“ drücken.';syncAdDown();return}
  AD.startMsg='Initialisiere …';syncAdDown();
  await AD.reset();
- if(inputMode==='autodarts'&&Shell.game)AD.start();   // Verbindung + Wurf-Abgleich neu aufsetzen
+ if(inputMode==='autodarts'&&Shell.game&&AD.running)AD.start();   // Verbindung + Wurf-Abgleich neu aufsetzen (nur wo Autodarts mithört)
  AD.bm=true;AD.starting=false;AD.okUntil=Date.now()+1800;syncAdDown();setTimeout(syncAdDown,1900);
 };
 function syncAdDown(){
  const el=$('adDown');if(!el)return;const g=Shell.game,now=Date.now();
- const inGame=inputMode==='autodarts'&&g&&AD.running&&!$('scrGame').classList.contains('hidden');
+ // auch auf Geräten, die nur mitschauen (Spiegeln, Autodarts hört woanders): gestoppter Board Manager wird angezeigt (Stand aus BM.poll)
+ const inGame=inputMode==='autodarts'&&g&&(AD.running||AD.bm===false||AD.starting)&&!$('scrGame').classList.contains('hidden');
  if(!inGame){el.classList.add('hidden');return}
  let mode=null;
  if(AD.starting)mode='busy';else if(AD.okUntil>now)mode='ok';
  else if(AD.bm===false&&!AD.dismissed)mode='stopped';
- else if(!AD.connected&&AD.downSince&&now-AD.downSince>4000&&!AD.dismissed)mode='offline';
+ else if(AD.running&&!AD.connected&&AD.downSince&&now-AD.downSince>4000&&!AD.dismissed)mode='offline';
  if(!mode){el.classList.add('hidden');return}
  el.className='addown'+(mode==='busy'?' busy':mode==='ok'?' ok':'');
  const ico=$('adDownIco');ico.className='addown-ico'+(mode==='busy'?' spin':'');
@@ -3637,6 +3652,28 @@ function syncAdDown(){
 }
 $('adStartBtn').onclick=()=>AD.startBoard();
 $('adDownSkip').onclick=()=>{AD.dismissed=true;syncAdDown()};
+// Board-Manager-Status schon vor dem Spiel (und auf Geräten, die nur mitschauen): alle 3 s /api/state,
+// solange Autodetection gewählt ist und Autodarts auf diesem Gerät nicht ohnehin läuft. Anzeige: Chip im Spielmenü + Zeile im Seitenmenü.
+var BM={st:null,t:null,busy:false,
+ async poll(manual){clearTimeout(BM.t);
+  const need=inputMode==='autodarts'&&!AD.running&&(manual||document.visibilityState==='visible');
+  if(need&&!BM.busy&&!AD.starting){BM.busy=true;const st=await AD.fetchState();BM.busy=false;
+   BM.st=!st?'off':AD.bm===false?'stop':'run';if(manual)toast(BM.st==='run'?'✓ Autodarts läuft':BM.st==='stop'?'⏸ Autodarts ist gestoppt':'🔌 Autodarts nicht erreichbar',BM.st==='run'?'good':'info')}
+  else if(AD.running)BM.st=!AD.connected?'off':AD.bm===false?'stop':'run';
+  if(inputMode!=='autodarts')BM.st=null;
+  BM.render();BM.t=setTimeout(()=>BM.poll(),need?3000:4000)},
+ render(){const c=$('bmChip'),row=$('bmRow');if(!c)return;const on=inputMode==='autodarts'&&BM.st;
+  c.hidden=row.hidden=!on;if(!on)return;
+  const k=AD.starting?'busy':BM.st,txt=k==='busy'?(AD.startMsg||'Starte …'):k==='run'?'Autodarts läuft':k==='stop'?'Autodarts gestoppt':'Autodarts nicht erreichbar';
+  c.className='bmchip '+k;row.className='bmrow '+k;
+  c.textContent=k==='busy'?'⏳ '+txt:k==='run'?'● Running':k==='stop'?'⏸ Not running – Starten':'🔌 Nicht erreichbar';
+  $('bmTxt').textContent=txt;$('bmBtn').textContent=k==='stop'||k==='off'?'▶ Starten':'↻ Testen'}};
+async function bmStart(){if(AD.starting)return;await AD.startBoard();if(AD.startErr)toast('⚠️ '+AD.startErr,'bad');BM.poll(true)}
+$('bmChip').onclick=()=>{if(BM.st==='run')BM.poll(true);else bmStart()};
+$('bmBtn').onclick=()=>{if(BM.st==='stop'||BM.st==='off')bmStart();else BM.poll(true)};
+{const _s=syncAdDown;syncAdDown=function(){_s.apply(this,arguments);BM.render()}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')BM.poll()});
+setTimeout(()=>BM.poll(),800);
 function findState(o,d=0){if(!o||typeof o!=='object'||d>4)return null;if(Array.isArray(o.throws))return o;for(const k in o){const r=findState(o[k],d+1);if(r)return r}return null}
 function findThrow(o,d=0){if(!o||typeof o!=='object'||d>4)return null;if((o.segment&&typeof o.segment==='object')||'segmentName' in o)return o;for(const k in o){const r=findThrow(o[k],d+1);if(r)return r}return null}
 AD.onMessage=raw=>{
