@@ -54,6 +54,19 @@ AD_WEB = os.environ.get("AUTODARTS_WEB", "https://play.autodarts.io").rstrip("/"
 CDP_PORT = int(os.environ.get("DARTS_CDP_PORT", "9333"))
 PROFILE = os.path.join(os.path.dirname(FOLDER), ".browser")  # eigenes Browser-Profil (Autodarts-Anmeldung bleibt)
 NO_BROWSER = bool(os.environ.get("DARTS_NO_BROWSER"))
+AD_HOME_FILE = os.path.join(os.path.dirname(FOLDER), ".autodarts-url")  # gemerkte Autodarts-Seite (z. B. angepinntes Board)
+
+
+def ad_home():
+    """Autodarts-Seite für den Monitor: gemerkte Adresse, sonst AUTODARTS_WEB."""
+    try:
+        with open(AD_HOME_FILE, encoding="utf-8") as f:
+            u = f.read().strip()
+        if Screen.kind(u) == "autodarts":
+            return u
+    except OSError:
+        pass
+    return AD_WEB
 
 
 # ---------- Spiegelung: ein gemeinsamer Stand für alle Geräte ----------
@@ -309,7 +322,7 @@ class Screen:
         try:
             with cls.lock:
                 if not any(cls.kind(t.get("url")) == "autodarts" for t in cls.pages()):
-                    cls.new_tab(AD_WEB, True)
+                    cls.new_tab(ad_home(), True)
         except Exception as e:
             print("Autodarts-Tab nicht vorgeladen: %s" % e)
 
@@ -334,8 +347,10 @@ class Screen:
             return {"browser": False, "canStart": bool(find_browser()) and not NO_BROWSER}
         pages = cls.pages()
         t = cls.visible(pages)
+        ad = next((p.get("url") for p in pages if cls.kind(p.get("url")) == "autodarts"), "")
+        home = ad_home()
         return {"browser": True, "active": cls.kind(t and t.get("url")), "title": (t or {}).get("title", ""),
-                "tabs": [cls.kind(p.get("url")) for p in pages]}
+                "tabs": [cls.kind(p.get("url")) for p in pages], "adUrl": ad, "adHome": home if home != AD_WEB else ""}
 
     @classmethod
     def switch(cls, to):
@@ -350,8 +365,29 @@ class Screen:
             t = next((p for p in pages if cls.kind(p.get("url")) == to), None)
             if t:
                 cdp_http("/json/activate/" + t["id"])
+                home = ad_home()
+                url = t.get("url", "")
+                # Autodarts: zurück zur gemerkten Seite (angepinntes Board) – außer ein Spiel/eine Lobby läuft gerade
+                if to == "autodarts" and home != AD_WEB and url != home and not any(k in url for k in ("/matches/", "/lobbies/")):
+                    with CDP(t["webSocketDebuggerUrl"]) as c:
+                        c.call("Page.navigate", url=home)
             else:
-                cls.new_tab(AD_WEB if to == "autodarts" else "http://localhost:%d/" % PORT, False)
+                cls.new_tab(ad_home() if to == "autodarts" else "http://localhost:%d/" % PORT, False)
+
+    @classmethod
+    def pin(cls, on):
+        """Aktuelle Adresse des Autodarts-Tabs als Autodarts-Seite merken (on=False: vergessen)."""
+        if not on:
+            try:
+                os.remove(AD_HOME_FILE)
+            except OSError:
+                pass
+            return
+        t = next((p for p in cls.pages() if cls.kind(p.get("url")) == "autodarts"), None)
+        if not t:
+            raise OSError("Kein Autodarts-Tab am PC offen.")
+        with open(AD_HOME_FILE, "w", encoding="utf-8") as f:
+            f.write(t["url"])
 
     @classmethod
     def target(cls):
@@ -568,10 +604,13 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         try:
             if self.path.split("?")[0] == "/screen":
                 to = body.get("to")
-                if to not in ("arena", "autodarts"):
+                if "pin" in body:
+                    Screen.pin(bool(body["pin"]))
+                elif to in ("arena", "autodarts"):
+                    Screen.switch(to)
+                    time.sleep(0.15)
+                else:
                     return self.send_error(400)
-                Screen.switch(to)
-                time.sleep(0.15)
             else:
                 Screen.input(body)
             res = Screen.state()

@@ -4,3 +4,4 @@ _site/
 .version-app
 .sync.pid
 .browser/
+.autodarts-url

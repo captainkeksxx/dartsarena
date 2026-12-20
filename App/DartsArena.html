@@ -1789,6 +1789,8 @@ body.navopen .nav-dim{opacity:1;pointer-events:auto}
 /* Monitor am PC umschalten (DartsArena ⇄ Autodarts) + Fernbedienung */
 #scrSw button.busy{opacity:.55}
 #scrInfo b{color:var(--text)}
+#scrAd b.u{color:var(--acc,#3fb68b);word-break:break-all;font-weight:700}
+#scrHome a{color:var(--muted);text-decoration:underline;cursor:pointer}
 #rcOv{padding:0;background:#05080c;backdrop-filter:none;flex-direction:column;align-items:stretch;justify-content:flex-start;z-index:320}
 #rcOv .rc-bar{display:flex;gap:5px;padding:8px;align-items:center}
 #rcOv .rc-bar button{padding:9px 10px;border-radius:11px;font-weight:800;white-space:nowrap;font-size:.92rem}
@@ -1837,6 +1839,9 @@ body:not(.in-ad) #adBox{display:none}
   </div>
   <button type="button" class="secondary sn-btn" id="scrRemote">🖐️ Fernbedienung – PC-Bildschirm antippen</button>
   <div class="help" id="scrInfo"></div>
+  <div class="scr-ad" id="scrAd" hidden><div class="help">Autodarts am PC zeigt: <b class="u" id="scrAdUrl"></b></div>
+   <button type="button" class="secondary sn-btn" id="scrPin">📌 Diese Seite merken</button>
+   <div class="help" id="scrHome"></div></div>
  </div>
  <div class="sn-sec" id="adBox"><div class="sn-h">🎥 Autodarts-Adresse</div>
   <div class="sn-addr"><input id="adHost" placeholder="automatisch" spellcheck="false" autocomplete="off" autocapitalize="off" inputmode="url" aria-label="IP-Adresse"><span>:</span><input id="adPort" placeholder="3180" inputmode="numeric" autocomplete="off" aria-label="Port"></div>
@@ -6825,7 +6830,16 @@ else if(localStorage.getItem('darts.input')==null)setTimeout(()=>Nav.open(),300)
   sw.querySelectorAll('button').forEach(b=>b.classList.toggle('active',!!j.browser&&j.active===b.dataset.v));
   ov.querySelectorAll('[data-to]').forEach(b=>b.classList.toggle('active',!!j.browser&&j.active===b.dataset.to));
   info.innerHTML=err||j.error?'⚠️ '+(err||j.error):!j.browser?'Der Monitor-Browser am PC ist zu. Antippen startet ihn (Chrome/Edge im Vollbild).':
-   'Der PC zeigt gerade <b>'+(j.active==='arena'?'DartsArena':j.active==='autodarts'?'Autodarts':'eine andere Seite')+'</b>. Bei Autodarts einmal über die Fernbedienung anmelden – bleibt gespeichert.'}
+   'Der PC zeigt gerade <b>'+(j.active==='arena'?'DartsArena':j.active==='autodarts'?'Autodarts':'eine andere Seite')+'</b>. Bei Autodarts einmal über die Fernbedienung anmelden – bleibt gespeichert.';
+  // Adresse des Autodarts-Tabs (im Vollbild am PC nicht sichtbar) + als Autodarts-Seite merken (z. B. angepinntes Board)
+  const ad=$('scrAd');ad.hidden=!(j.browser&&j.adUrl);if(ad.hidden)return;
+  $('scrAdUrl').textContent=j.adUrl;$('scrPin').hidden=j.adUrl===j.adHome;
+  const h=$('scrHome');h.textContent='';
+  if(j.adHome){h.append('📌 Gemerkt: ');const b=document.createElement('b');b.textContent=j.adHome;h.append(b,' – „Autodarts“ öffnet immer diese Seite (außer ein Spiel läuft). ');
+   const x=document.createElement('a');x.textContent='Vergessen';x.onclick=()=>pin(false);h.append(x)}
+  else h.textContent='Gemerkte Seite: „Autodarts“ springt dann immer dorthin zurück (z. B. das angepinnte Board).'}
+ async function pin(on){try{show(await api('/screen',{pin:on},8000))}catch(e){show(st,'PC antwortet nicht ('+(e.message||e)+').')}}
+ $('scrPin').onclick=()=>pin(true);
  async function refresh(){try{show(await api('/screen',null,4000))}catch(e){box.hidden=true}}
  async function go(to){if(busy)return;busy=true;const b=sw.querySelector('[data-v="'+to+'"]');if(b)b.classList.add('busy');
   try{show(await api('/screen',{to},20000))}catch(e){show(st||{browser:true},'PC antwortet nicht ('+(e.message||e)+').')}
