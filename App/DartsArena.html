@@ -1576,18 +1576,43 @@ body.man.mrows .ng.mhead .tb-head{margin:0}
 .fx-edge{position:fixed;inset:0;z-index:76;pointer-events:none;transition:box-shadow .4s,opacity .4s;box-shadow:inset 0 0 calc(var(--fl,0)*3.2vmin) calc(var(--fl,0)*.9vmin) rgba(255,110,20,calc(var(--fl,0)*.15));animation:fxEdge 1.1s ease-in-out infinite}
 @keyframes fxEdge{50%{opacity:.65}}
 
-/* ===== Takeout: Darts werden gezogen – Band quer über die 3 Trefferkacheln des Werfers (Autodarts) ===== */
+/* ===== Takeout: Darts werden gezogen – oranger Schleier über den 3 Trefferkacheln des Werfers (Autodarts) =====
+   body.takeout = läuft (Streifen wandern), body.tostuck = hängt (rot-orange, blinkt, Tippen = Board zurücksetzen) */
 .sc-vis,.pc-vis,.xh-vis,.visit{position:relative}
-body.takeout .sc.active .sc-vis::after,body.takeout .pc.active .pc-vis::after,body.takeout .xh-vis::after,body.takeout #visit::after{
- content:'Takeout';position:absolute;left:-1.5%;right:-1.5%;top:50%;transform:translateY(-50%);height:62%;min-height:1.6em;z-index:5;pointer-events:none;
- display:flex;align-items:center;justify-content:center;border-radius:10px;background:rgba(255,140,26,.58);border:2px solid rgba(255,190,110,.85);
- -webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);box-shadow:0 0 28px rgba(255,140,26,.45);color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.45);
- font-family:var(--cond);font-weight:700;letter-spacing:.06em;text-transform:uppercase;line-height:1;white-space:nowrap;
- font-size:min(8cqh,9cqw);animation:toIn .25s ease-out,toPulse 1.4s ease-in-out .25s infinite}
-body.takeout #visit::after{font-size:clamp(1.3rem,7vw,2.4rem)}
-@keyframes toIn{from{opacity:0;transform:translateY(-50%) scale(.92)}}
-@keyframes toPulse{50%{background:rgba(255,140,26,.42);box-shadow:0 0 12px rgba(255,140,26,.25)}}
-@media (prefers-reduced-motion:reduce){body.takeout .sc.active .sc-vis::after,body.takeout .pc.active .pc-vis::after,body.takeout .xh-vis::after,body.takeout #visit::after{animation:none}}
+:is(body.takeout .sc.active .sc-vis,body.takeout .pc.active .pc-vis,body.takeout .xh-vis,body.takeout #visit)::after{
+ content:'Takeout';position:absolute;inset:-5px;z-index:5;pointer-events:none;
+ display:flex;align-items:center;justify-content:center;border-radius:12px;
+ background:repeating-linear-gradient(-45deg,rgba(255,150,30,.8) 0 22px,rgba(255,122,12,.68) 22px 44px);background-size:62.23px 62.23px;
+ border:3px solid rgba(255,205,130,.95);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);box-shadow:0 0 34px rgba(255,140,26,.55);
+ color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.5);font-family:var(--cond);font-weight:800;letter-spacing:.08em;text-transform:uppercase;line-height:1;white-space:nowrap;
+ font-size:min(13cqh,12cqw);animation:toIn .25s ease-out,toRun .9s linear infinite}
+body.takeout #visit::after{font-size:clamp(1.5rem,9vw,3rem)}
+:is(body.tostuck .sc.active .sc-vis,body.tostuck .pc.active .pc-vis,body.tostuck .xh-vis,body.tostuck #visit)::after{
+ content:'Takeout hängt';background:repeating-linear-gradient(-45deg,rgba(235,70,20,.86) 0 22px,rgba(200,45,10,.76) 22px 44px);
+ border-color:#ffd0a0;padding-bottom:.9em;font-size:min(9cqh,6.5cqw);animation:toStuck 1s ease-in-out infinite}
+:is(body.tostuck.tolocal .sc.active .sc-vis,body.tostuck.tolocal .pc.active .pc-vis,body.tostuck.tolocal .xh-vis,body.tostuck.tolocal #visit)::before{
+ content:'Antippen = Board zurücksetzen';position:absolute;left:0;right:0;bottom:12%;z-index:6;pointer-events:none;text-align:center;
+ color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.6);font-weight:700;font-size:min(5.5cqh,4.2cqw);white-space:nowrap}
+body.tostuck #visit::after{font-size:clamp(1.1rem,6.5vw,2.2rem)}
+body.tostuck.tolocal #visit::before{font-size:clamp(.8rem,3.4vw,1.1rem);bottom:8%}
+body.tostuck.tolocal :is(.sc.active .sc-vis,.pc.active .pc-vis,.xh-vis,#visit){cursor:pointer}
+/* Handy-Zeilen (.mr): Schleier über d1–d3 der aktiven Zeile (3 gleich breite Spalten + 2×1 px Abstand) */
+.mr .mr-d.d1{position:relative}
+body.takeout .mr.act .mr-d.d1{z-index:3}
+body.takeout #scrGame .mr.act .mr-d.d1::after{content:'Takeout';position:absolute;left:0;right:auto;top:0;bottom:0;width:calc(300% + 2px);z-index:5;pointer-events:none;opacity:1;
+ display:flex;align-items:center;justify-content:center;background:repeating-linear-gradient(-45deg,rgba(255,150,30,.84) 0 14px,rgba(255,122,12,.72) 14px 28px);background-size:39.6px 39.6px;
+ box-shadow:inset 0 0 0 2px rgba(255,205,130,.95);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.5);
+ font-family:var(--cond);font-weight:800;letter-spacing:.07em;text-transform:uppercase;white-space:nowrap;line-height:1;font-size:clamp(.85rem,min(22cqh,6.5cqw),1.7rem);
+ animation:toIn .25s ease-out,toRunS .9s linear infinite}
+body.tostuck #scrGame .mr.act .mr-d.d1::after{content:'Takeout\A hängt';white-space:pre;line-height:1.05;text-align:center;background:repeating-linear-gradient(-45deg,rgba(235,70,20,.88) 0 14px,rgba(200,45,10,.8) 14px 28px);background-size:39.6px 39.6px;
+ font-size:clamp(.75rem,min(18cqh,5.4cqw),1.45rem);animation:toStuckS 1s ease-in-out infinite}
+body.tostuck.tolocal .mr.act :is(.mr-d.d1,.mr-d.d2,.mr-d.d3){cursor:pointer}
+@keyframes toRunS{to{background-position:39.6px 0}}
+@keyframes toStuckS{50%{box-shadow:inset 0 0 0 2px rgba(255,208,160,.2)}}
+@keyframes toIn{from{opacity:0;transform:scale(.94)}}
+@keyframes toRun{to{background-position:62.23px 0}}
+@keyframes toStuck{50%{border-color:rgba(255,208,160,.25);box-shadow:0 0 10px rgba(235,70,20,.3)}}
+@media (prefers-reduced-motion:reduce){:is(body.takeout .sc.active .sc-vis,body.takeout .pc.active .pc-vis,body.takeout .xh-vis,body.takeout #visit,body.takeout .mr.act .mr-d.d1)::after{animation:none}}
 /* ===== Rundenanzeige: Kopf-Pill + kurze Einblendung beim Rundenwechsel (roundUI) ===== */
 #gRound{display:none;margin:3px auto 1px;width:max-content;max-width:100%;padding:1px 12px 2px;border-radius:99px;background:rgba(61,169,255,.16);border:1.5px solid rgba(61,169,255,.6);color:#d7ecff;font-family:var(--cond);font-weight:700;font-size:1.05rem;letter-spacing:.07em;text-transform:uppercase;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #gRound.on{display:block}
@@ -3274,12 +3299,13 @@ function updateAdBar(){
  else if(Bot.turn()){const c=botNow();t='🤖 '+c.b.p.name+(hold?' zieht die Darts':' wirft …')}
  else if(!AD.connected&&AD.running)t='Autodarts nicht verbunden – Wurf antippen zum Eintragen';
  else if(AD.bm===false)t='Autodarts gestoppt – starten oder Wurf antippen';
+ else if(AD.toStuck){t='Takeout hängt – Trefferkacheln antippen oder „Nächster“';hot=true}
  else if(hold){t='Aufnahme fertig – Darts ziehen';hot=true}
  else if(AD.waitEmpty){t='Bitte Darts vom Board nehmen';hot=true}
  else if(AD.noDarts&&len===0){t='Takeout ohne erkannte Darts – „Nächster“ drücken, falls geworfen wurde';hot=true}
  else if(/takeout/i.test(AD.status))t='Takeout …';
  else t='Dart '+(len+1)+' von 3';
- st.textContent=t;st.classList.toggle('hot',hot);nb.classList.toggle('hot',hold||Shell.waitFin||(AD.noDarts&&len===0&&!g.over()));nb.disabled=g.over()&&!Shell.waitFin;nb.textContent=g.over()?(legP?'Nächstes Leg ⏭':'Auswertung 🏆'):'Nächster ⏭';
+ st.textContent=t;st.classList.toggle('hot',hot);nb.classList.toggle('hot',hold||AD.toStuck||Shell.waitFin||(AD.noDarts&&len===0&&!g.over()));nb.disabled=g.over()&&!Shell.waitFin;nb.textContent=g.over()?(legP?'Nächstes Leg ⏭':'Auswertung 🏆'):'Nächster ⏭';
 }
 // Tippen auf eine Wurfkachel
 $('scrGame').addEventListener('click',e=>{
@@ -3705,9 +3731,21 @@ AD.noteBoard=o=>{
 AD.feed=st=>{AD.local=(st.throws||[]).slice();if(st.status){AD.status=String(st.status);AD.noteTO(AD.status)}AD.handle(st);if(st.event)AD.noteEvent(String(st.event))};
 // Takeout läuft gerade (Hand am Board, Darts werden gezogen): orangefarbenes Band über den Trefferkacheln (body.takeout)
 AD.to=false;
-AD.setTO=v=>{v=!!v;if(AD.to===v)return;AD.to=v;syncTO();Sync.dirty()};
+AD.toAt=0;AD.toStuck=false;const TO_STUCK_MS=8000;   // Takeout länger als 8 s „in progress“ = hängt
+AD.setTO=v=>{v=!!v;if(AD.to===v)return;AD.to=v;AD.toAt=v?Date.now():0;AD.toStuck=false;syncTO();Sync.dirty();if(Shell.game)updateAdBar()};
+setInterval(()=>{const st=!!(AD.to&&AD.running&&AD.toAt&&Date.now()-AD.toAt>TO_STUCK_MS);if(st!==AD.toStuck){AD.toStuck=st;syncTO();Sync.dirty();if(Shell.game)updateAdBar()}},500);
+// hängender Takeout: Antippen der Trefferkacheln setzt die Autodarts-Erkennung zurück (leere Wurfliste → normaler Spielerwechsel)
+document.addEventListener('click',e=>{
+ if(!document.body.classList.contains('tostuck')||!document.body.classList.contains('tolocal'))return;
+ if(!e.target.closest||!e.target.closest('.sc.active .sc-vis,.pc.active .pc-vis,.xh-vis,#visit,.mr.act .mr-d'))return;
+ e.preventDefault();e.stopPropagation();AD.toAt=Date.now();AD.toStuck=false;syncTO();Sync.dirty();
+ AD.reset().then(ok=>toast(ok?'🎯 Autodarts zurückgesetzt':'Autodarts nicht erreichbar',ok?'good':'bad'));
+},true);
 AD.noteTO=t=>{if(/takeout (in progress|started)/i.test(t))AD.setTO(true);else if(/finish|throw|stop|reset|start/i.test(t))AD.setTO(false)};
-function syncTO(){document.body.classList.toggle('takeout',!!((AD.to&&inputMode==='autodarts'&&AD.running)||Sync.rTO)&&!!Shell.game)}
+function syncTO(){
+ const loc=!!(AD.to&&inputMode==='autodarts'&&AD.running),on=!!(loc||Sync.rTO)&&!!Shell.game,b=document.body.classList;
+ b.toggle('takeout',on);b.toggle('tostuck',on&&(loc?AD.toStuck:Sync.rTO===2));b.toggle('tolocal',on&&loc);
+}
 // Takeout ohne einen einzigen erkannten Dart: kein automatischer Wechsel (könnte auch nur eine Hand im Bild sein), aber deutlicher Hinweis
 AD.noteEvent=ev=>{
  if(ev===AD.event)return;AD.event=ev;AD.noteTO(ev);
@@ -6531,7 +6569,7 @@ const gameName=g=>Object.keys(GAMES).find(k=>GAMES[k]===g)||null;
   const scr=screens.find(x=>!$(x).classList.contains('hidden'))||'scrSetup',g=Shell.game;
   return {scr,ls,lastMode,fx:fxCur,leg:!$('legDialog').classList.contains('hidden'),match:Match.save(),
    game:g&&gameName(g)?{n:gameName(g),gid:Shell.gid,s:g.save(),h:Shell.hist.slice(-30),t0:Shell.t0,wf:Shell.waitFin,starter:Shell.starter}:null,
-   fin:scr==='scrFinished'?Sync.finSpec:null,to:!!(AD.to&&AD.running)};
+   fin:scr==='scrFinished'?Sync.finSpec:null,to:AD.to&&AD.running?(AD.toStuck?2:1):0};
  }
  async function push(){
   if(!Sync.on)return;if(busy){again=true;return}
@@ -6558,7 +6596,7 @@ const gameName=g=>Object.keys(GAMES).find(k=>GAMES[k]===g)||null;
    for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&k.startsWith('darts.')&&!LOCAL_KEYS.includes(k)&&!(k in sn.ls)){localStorage.removeItem(k);changed=true}}
    if(changed||first)reloadSettingsUI();
    lastMode=sn.lastMode;if(sn.match)Match.load(sn.match);
-   Sync.rTO=!!sn.to&&!AD.running;
+   Sync.rTO=AD.running?0:(sn.to===true?1:(+sn.to||0));
    const cur=screens.find(x=>!$(x).classList.contains('hidden'));
    let fresh=false;
    if(sn.game&&GAMES[sn.game.n]){
