@@ -1778,7 +1778,9 @@ body.man.mrows .msolo{flex:1 1 auto;min-height:0;display:flex;flex-direction:col
 .msolo .ms-d.sug{border-style:dashed;opacity:.6}.msolo .ms-d.sug b{font-style:italic;color:rgba(200,214,228,.7)}
 #scrGame .mr .mr-d[data-slot],#scrGame .past-fix{cursor:pointer;position:relative}
 #scrGame .past-fix::after{content:"✎";position:absolute;top:2px;right:4px;font-size:.62rem;opacity:.45;font-family:system-ui}
-#scrGame .pc .past-fix::after,#scrGame .sc .past-fix::after{top:.3em;right:.45em;font-size:max(11px,8cqh)}
+/* gleiche Stiftgröße wie beim Werfer (.sc.active .sct / .pc.active .pv) – 8cqh bezog sich in .sc auf die ganze Karte → riesiger Stift */
+#scrGame .sc .past-fix::after{top:.25em;right:.4em;font-size:max(10px,2.4cqh);opacity:.65}
+#scrGame .pc .past-fix::after{top:.3em;right:.45em;font-size:max(10px,9cqh);opacity:.7}
 body .mr.act .mr-d[data-slot]::after{content:"✎";position:absolute;top:2px;right:4px;font-size:.62rem;opacity:.6;font-family:system-ui}
 /* Handy mit „📱 Handy: Nein“ (≤ 900 px, ohne body.mob): Reihenfolge wie bei „Handy: Ja“ –
    Spieler → Reihenfolge → Effekte → Spiel (Kacheln) → Spiel-Optionen → Sets & Legs → Start */
