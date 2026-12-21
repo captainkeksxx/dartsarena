@@ -113,6 +113,8 @@ body.playing main{max-width:none;height:100vh;height:100dvh;display:flex;flex-di
 .g-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none;padding:0 4px}
 .g-title{text-align:center;min-width:0;line-height:1.1;flex:1}
 .g-top .ghost{white-space:nowrap;flex:none}
+#gRestart{color:var(--muted)}
+@media (max-width:520px){#gRestart span{display:none}}
 .g-title b{display:block;font-family:var(--cond);font-size:1.35rem;letter-spacing:.06em;text-transform:uppercase}
 .g-title span{display:block;font-size:.76rem;color:var(--muted);font-weight:700;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .adpill{display:flex;align-items:center;gap:7px;font-size:.78rem;font-weight:800;color:var(--muted);padding:7px 11px;border-radius:99px;background:var(--glass);border:1px solid var(--line);white-space:nowrap;cursor:pointer}
@@ -2370,6 +2372,7 @@ body:not(.in-ad) #adBox{display:none}
  <div class="g-top">
   <button class="ghost" id="gMenu">← Menü</button>
   <div class="g-title"><b id="gTitle">–</b><div id="gRound"></div><span id="gSub"></span></div>
+  <button class="ghost hidden" id="gRestart" title="Leg neu starten (nur Trainingsspiele)">↻<span> Neustart</span></button>
   <div class="adpill" id="adPill"><i></i><span>Manuell</span></div>
  </div>
  <div class="p-strip" id="pStrip"></div>
@@ -3177,7 +3180,7 @@ function renderShell(){
  if(!ad)mobVisApply();else document.body.classList.remove('mvis');
  if(Match.on&&g!==BullOff){const ml=Match.line();if(ml)$('gSub').textContent+=' · '+ml}
  $('nextHint').innerHTML=(inputMode!=='autodarts'&&g.nextHint&&!g.over())?g.nextHint():'';
- updatePill();updateAdBar();
+ updatePill();updateAdBar();$('gRestart').classList.toggle('hidden',!canRestart());
  if(ad)layoutAD();
  if(!ad)syncSPad();
  if(!ad&&typeof mobG==='function'&&mobG()&&Match.on&&g!==BullOff)$('pStrip').querySelectorAll('.pt').forEach(t=>{const nm=(t.querySelector('small')||{}).textContent||'';const k=Match.base.findIndex(b=>nm.replace(/^▶\s*/,'').trim()===b.name);t.style.order=k<0?'':k});
@@ -3316,11 +3319,12 @@ $('scrGame').addEventListener('click',e=>{
  if(slot<g.visitLen()){Shell.fix=Shell.fix===slot?null:slot;renderShell()}
 });
 // Trainingsspiele: „Neustart“ = laufendes Leg mit denselben Spielern/Anwurf von vorne (Legs/Sets-Stand bleibt)
-const isTrainMode=m=>!!document.querySelector('.mode-tile.train[data-mode="'+m+'"]');
-const canRestart=()=>!!(Shell.game&&Match.mode&&isTrainMode(Match.mode)&&Shell.game!==BullOff&&!Match.done&&$('scrGame')&&!$('scrGame').classList.contains('hidden'));
+function isTrainMode(m){return !!document.querySelector('.mode-tile.train[data-mode="'+m+'"]')}
+function canRestart(){return !!(Shell.game&&Match.mode&&isTrainMode(Match.mode)&&Shell.game!==BullOff&&!Match.done&&$('scrGame')&&!$('scrGame').classList.contains('hidden'))}
 function restartLeg(){if(!canRestart())return;Match.cancel();clearTimeout(Shell.ft);clearTimeout(Shell.nt);
  if(AD.sig&&AD.sig.length)AD.waitEmpty=true;Match.startLeg();toast('↻ Leg neu gestartet','info')}
 $('gMenu').onclick=()=>{$('confirmEval').classList.toggle('hidden',!(Shell.game&&Shell.game.finishNow));$('confirmRestart').classList.toggle('hidden',!canRestart());$('confirmDialog').classList.remove('hidden')};
+$('gRestart').onclick=restartLeg;
 $('confirmRestart').onclick=()=>{$('confirmDialog').classList.add('hidden');restartLeg()};
 $('confirmNo').onclick=()=>$('confirmDialog').classList.add('hidden');
 $('confirmDialog').onclick=e=>{if(e.target.id==='confirmDialog')$('confirmDialog').classList.add('hidden')};
