@@ -3617,7 +3617,8 @@ AD.openWS=i=>{
 };
 AD.tick=async()=>{
  clearTimeout(AD.timer);if(!AD.running)return;
- const seq=AD.wsSeq,st=await AD.fetchState();if(!AD.running)return;
+ const seq=AD.wsSeq,tseq=AD.toSeq,st=await AD.fetchState();if(!AD.running)return;
+ if(st&&!st.noThrows&&seq===AD.wsSeq&&tseq===AD.toSeq){const ss=adStr(st.status),ev=adStr(st.event);AD.logTO(ss,ev,'http');if(ss)AD.noteTO(ss);if(ev&&/takeout/i.test(ev))AD.noteTO(ev)}
  // Würfe aus HTTP nur übernehmen, wenn der WebSocket keine Wurflisten liefert und während der Abfrage nichts Neueres kam
  // (sonst könnte ein veralteter Stand von vor dem Takeout dem nächsten Spieler gutgeschrieben werden)
  AD.httpOk=!!st;if(st){AD.connected=true;AD.noteBoard(st);if(!st.noThrows&&!(AD.wsOk&&AD.wsThrows)&&seq===AD.wsSeq)try{AD.feed(st)}catch(e){console.error(e)}}else if(!AD.wsOk)AD.connected=false;
@@ -3719,8 +3720,9 @@ AD.onMessage=raw=>{
  if(st){AD.wsThrows=true;AD.wsSeq++;try{AD.feed(st)}catch(e){console.error(e)}}
  else{
   AD.noteBoard(j);if(j.data)AD.noteBoard(j.data);
-  const s=j.status||j.event||(j.data&&(j.data.status||j.data.event))||j.type;if(typeof s==='string'){AD.status=s;AD.noteTO(s)}
-  const ev=j.event||(j.data&&j.data.event);if(typeof ev==='string')AD.noteEvent(ev);
+  const d=j.data&&typeof j.data==='object'?j.data:{},ss=adStr(j.status)||adStr(d.status),ev=adStr(j.event)||adStr(d.event);AD.logTO(ss,ev,'ws');AD.toSeq++;
+  const s=ss||ev||(typeof j.type==='string'?j.type:'');if(s){AD.status=s;AD.noteTO(s)}
+  if(ev)AD.noteEvent(ev);
   const t=findThrow(j),txt=String(raw).slice(0,600);
   try{
    if(t){AD.local.push(t);AD.handle({throws:AD.local.slice()})}
@@ -3739,7 +3741,11 @@ AD.noteBoard=o=>{
  if(stt)AD.bmStatus=stt;
  if(r!==null&&r!==AD.bm){AD.bm=r;if(r)AD.dismissed=false;setTimeout(syncAdDown,0)}
 };
-AD.feed=st=>{AD.local=(st.throws||[]).slice();if(st.status){AD.status=String(st.status);AD.noteTO(AD.status)}AD.handle(st);if(st.event)AD.noteEvent(String(st.event))};
+const adStr=v=>typeof v==='string'?v:(v&&typeof v==='object'?['boardStatus','status','name','value'].map(k=>v[k]).find(x=>typeof x==='string')||'':'');
+AD.feed=st=>{AD.local=(st.throws||[]).slice();const ss=adStr(st.status),ev=adStr(st.event);AD.logTO(ss,ev,'st');if(ss){AD.status=ss;AD.noteTO(ss)}AD.handle(st);if(ev)AD.noteEvent(ev)};
+// Protokoll der echten Board-Manager-Meldungen (Status | Event), sichtbar mit #debug – zum Abgleich mit dem, was die Takeout-Anzeige erwartet
+AD.tlog=[];AD.logTO=(ss,ev,src)=>{const k=(ss||'–')+' | '+(ev||'–');const l=AD.tlog[AD.tlog.length-1];if(l&&l.k===k)return;
+ AD.tlog.push({k,src,t:new Date().toTimeString().slice(0,8)});if(AD.tlog.length>10)AD.tlog.shift()};
 // Takeout läuft gerade (Hand am Board, Darts werden gezogen): orangefarbenes Band über den Trefferkacheln (body.takeout)
 AD.to=false;
 AD.toAt=0;AD.toStuck=false;const TO_STUCK_MS=8000;   // Takeout länger als 8 s „in progress“ = hängt
@@ -3752,7 +3758,8 @@ document.addEventListener('click',e=>{
  e.preventDefault();e.stopPropagation();AD.toAt=Date.now();AD.toStuck=false;syncTO();Sync.dirty();
  AD.reset().then(ok=>toast(ok?'🎯 Autodarts zurückgesetzt':'Autodarts nicht erreichbar',ok?'good':'bad'));
 },true);
-AD.noteTO=t=>{if(/takeout (in progress|started)/i.test(t))AD.setTO(true);else if(/finish|throw|stop|reset|start/i.test(t))AD.setTO(false)};
+AD.toSeq=0;
+AD.noteTO=t=>{t=String(t||'');if(/takeout[ _-]*(in[ _-]*progress|started|running)/i.test(t))AD.setTO(true);else if(/finish|throw|stop|reset|start|^idle$|^ready$/i.test(t))AD.setTO(false)};
 function syncTO(){
  const loc=!!(AD.to&&inputMode==='autodarts'&&AD.running),on=!!(loc||Sync.rTO)&&!!Shell.game,b=document.body.classList;
  b.toggle('takeout',on);b.toggle('tostuck',on&&(loc?AD.toStuck:Sync.rTO===2));b.toggle('tolocal',on&&loc);
@@ -6934,7 +6941,8 @@ if(/debug/.test(location.hash)){const box=document.createElement('pre');box.styl
   box.textContent=['input='+inputMode+' spiel='+(Shell.game?'ja':'nein')+' scrGame='+!$('scrGame').classList.contains('hidden'),
    'spiegel: an='+Sync.on+' gespiegelt='+(Sync.mirrored&&Sync.mirrored())+' ich-hoere='+L+' id='+Sync.id+' starter='+Shell.starter,
    'AD: läuft='+AD.running+' verb='+AD.connected+' ws='+AD.wsOk+' wsWürfe='+AD.wsThrows+' http='+AD.httpOk+' url='+AD.url,
-   'AD: bm='+AD.bm+' status='+AD.status+' board='+AD.local.length+' übernommen='+AD.applied.length+' warteLeer='+AD.waitEmpty+' TO='+AD.to].join('\n')},700)}
+   'AD: bm='+AD.bm+' status='+AD.status+' board='+AD.local.length+' übernommen='+AD.applied.length+' warteLeer='+AD.waitEmpty+' TO='+AD.to+(AD.toStuck?' (hängt)':''),
+   'Meldungen (Status | Event):',...AD.tlog.map(x=>'  '+x.t+' '+x.src+'  '+x.k)].join('\n')},700)}
 // Aus der Handy-App geöffnet (?app=1): Autodarts ist schon gewählt → direkt ins Spielmenü
 if(appStart){const b=document.querySelector('#inputSw [data-v="autodarts"]');if(b)b.click()}
 // Erster Start (noch keine Eingabe gewählt): Seitenmenü einmal offen zeigen
