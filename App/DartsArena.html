@@ -4030,16 +4030,30 @@ const Killer=(()=>{
  };
  function newLeg(){
   const nums=shuffle([...Array(20)].map((_,i)=>i+1));
-  S.players.forEach((p,i)=>{p.number=nums[i];p.lives=S.o.start;p.killer=false;p.visitKiller=false;p.out=false;p.last=[]});
+  S.players.forEach((p,i)=>{p.number=nums[i];p.lives=S.o.start;p.killer=false;p.visitKiller=false;p.out=false;p.last=[];p.bt=null;p.hitBy=-1});
   S.cur=S.leg%S.players.length;S.turn=[];S.hold=false;S.legOver=false;S.elim=[];flash=[];
  }
  self.save=()=>clone(S);self.load=s=>{S=s;flash=[]};
- // Bot: erst eigenes Feld (Killer werden), dann den schwächsten Gegner angreifen; unter 50 % Leben heilen, wenn möglich
+ // Bot-Charaktere: jeder Bot bekommt pro Leg einen anderen und wählt danach seine Opfer (gewichteter Zufall)
+ // weak = Angeschlagene, strong = viele Leben, danger = Killer, rev = wer mich zuletzt getroffen hat, aff = persönlicher Rivale, stick = Chance, beim Opfer zu bleiben
+ const BOT_CH=[{weak:2.2,stick:.3},{strong:2,danger:.6,stick:.4},{rev:2.5,aff:.5,stick:.3},{aff:2.5,stick:.8},{stick:.1},{danger:1.5,rev:.7,stick:.4}];
+ // Opfer von Spieler i: bleibt eine Aufnahme lang gleich (außer es fliegt raus); Gegner, auf die schon andere Bots gehen, sind weniger reizvoll
+ function botVictim(i){
+  const p=S.players[i],c=S.players.map((q,j)=>j).filter(j=>j!==i&&!S.players[j].out);if(!c.length)return null;
+  if(!p.bt){const used=S.players.map(q=>q.bt?q.bt.ch:-1),free=BOT_CH.map((_,k)=>k).filter(k=>!used.includes(k));
+   p.bt={ch:shuffle(free.length?free:BOT_CH.map((_,k)=>k))[0],aff:S.players.map(()=>Math.random()),v:-1,fresh:true}}
+  const b=p.bt,t=BOT_CH[b.ch];
+  if(c.includes(b.v)&&(!b.fresh||Math.random()<t.stick)){b.fresh=false;return S.players[b.v]}
+  const w=c.map(j=>{const q=S.players[j],l=q.lives/S.o.lives,crowd=S.players.filter((x,k)=>k!==i&&!x.out&&x.bt&&x.bt.v===j).length;
+   return Math.exp((t.weak||0)*(1-l)+(t.strong||0)*l+(t.danger||0)*(isKiller(q)?1:0)+(t.rev||0)*(p.hitBy===j?1:0)+(t.aff||0)*b.aff[j]-.8*crowd)});
+  let x=Math.random()*w.reduce((a,y)=>a+y,0),k=0;while(k<c.length-1&&(x-=w[k])>0)k++;
+  b.v=c[k];b.fresh=false;return S.players[b.v]}
+ // Bot: erst eigenes Feld (Killer werden), dann sein Opfer angreifen (botVictim); unter 50 % Leben heilen, wenn möglich
  self.bot=()=>{if(!S||self.over())return null;const p=S.players[S.cur];if(S.hold)return {p};const o=S.o,T=targets(p);
   const rg=['big','small','triple','double'].find(r=>o.fields.includes(r))||'big';
   if(!T.k||(T.own==='heal'&&T.low))return {p,aim:Bot.ring(p.number,rg)};
   if(T.bull&&T.low)return {p,aim:{n:25,m:2}};
-  const v=S.players.filter(q=>q!==p&&!q.out).sort((a,b)=>a.lives-b.lives)[0];
+  const v=botVictim(S.cur);
   return {p,aim:v?Bot.ring(v.number,rg):Bot.ring(p.number,rg)}};
  self.over=()=>!!S&&(S.legOver||S.matchOver);self.holding=()=>!!S&&!self.over()&&S.hold;self.active=()=>!!S&&!self.over()&&!S.hold;
  self.visitLen=()=>S.turn.length;self.visitLabel=i=>S.turn[i].label;
@@ -4058,7 +4072,7 @@ const Killer=(()=>{
   const n=fieldRegen(m);if(n)heal(p,n,fx);else fx.push({t:'schon Killer'});
  }
  function damage(v,n,fx,by){
-  const real=Math.min(v.lives,n);if(by)by.dmg=(by.dmg||0)+real;v.lives=Math.max(0,v.lives-n);fx.push({t:v.name+' −'+n,use:true});flash.push(v.name);
+  const real=Math.min(v.lives,n);if(by){by.dmg=(by.dmg||0)+real;v.hitBy=S.players.indexOf(by)}v.lives=Math.max(0,v.lives-n);fx.push({t:v.name+' −'+n,use:true});flash.push(v.name);
   if(S.o.status==='reversible'&&v.killer)v.killer=false;
   if(v.lives===0){v.out=true;S.elim.push(v.name);if(by)by.kills++;fx.push({t:'RAUS',use:true});toast('💀 '+v.name+' ist raus!','bad')}
   else toast('💥 '+v.name+' −'+n+' Leben','bad');
@@ -4090,7 +4104,7 @@ const Killer=(()=>{
   return true;
  };
  const nextIdx=()=>{for(let k=1;k<=S.players.length;k++){const j=(S.cur+k)%S.players.length;if(!S.players[j].out)return j}return S.cur};
- self.next=()=>{const p=S.players[S.cur];if(S.o.status==='visit')p.visitKiller=false;p.last=S.turn;S.turn=[];S.hold=false;S.cur=nextIdx()};
+ self.next=()=>{const p=S.players[S.cur];if(S.o.status==='visit')p.visitKiller=false;if(p.bt)p.bt.fresh=true;p.last=S.turn;S.turn=[];S.hold=false;S.cur=nextIdx()};
  function matchEnd(){
   S.matchOver=true;S.legOver=true;
   const s=[...S.players].sort((a,b)=>b.legs-a.legs||b.kills-a.kills||(b.dmg||0)-(a.dmg||0)),rk=rankBy(s,p=>p.legs+'|'+p.kills),w=s[0];
