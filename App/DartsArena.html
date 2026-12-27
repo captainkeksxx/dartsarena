@@ -1890,6 +1890,10 @@ body.navopen .nav-dim{opacity:1;pointer-events:auto}
 .sidenav .share-url{font-size:1.15rem}
 .sidenav .check{margin:0}
 body:not(.in-ad) #adBox{display:none}
+/* Around the Clock Rückwurf: so viele Felder wurde der Spieler zurückgeworfen */
+.atc-kb{color:#ff6b6b;white-space:nowrap}
+.mr-note .atc-kb{margin-right:.35em}
+body.mob .mr-big sup{font-size:.42em}
 </style>
 </head>
 <body>
@@ -2084,6 +2088,7 @@ body:not(.in-ad) #adBox{display:none}
     <label class="check"><input type="checkbox" id="atcBull" checked> 🐂 Inklusive Bull (als letztes Feld)</label>
     <label class="check" id="atcFastL"><input type="checkbox" id="atcFast"> ⚡ Schnelles Spiel – Double überspringt ein Feld, Triple zwei</label>
     <label class="check" id="atcHardL"><input type="checkbox" id="atcHard"> 🔥 Hardcore – Double 2 vor, Triple 3 vor, aber kein Treffer in der Aufnahme = 1 Feld zurück</label>
+    <label class="check" id="atcRevL"><input type="checkbox" id="atcRev"> ↩ Rückwurf – immer nur 1 Feld vor, aber Double wirft alle Gegner 1 Feld zurück, Triple 2</label>
     <div class="help" id="atcHelp"></div>
    </div>
 
@@ -2777,7 +2782,7 @@ loadB();
 const GROUPS={
  x01:['x01Start','x01Custom','x01Out','x01In','x01Max','x01FullBull','x01Steal','x01StealMode','x01StealMax','x01Stack','x01StealCO'],
  cricket:['crMode','crValue','crMarks','crNums','crRounds','crCount','crExcl','crBull','crHidden'],
- atc:['atcMode','atcOrder','atcLaps','atcNeed','atcBull','atcFast','atcHard'],
+ atc:['atcMode','atcOrder','atcLaps','atcNeed','atcBull','atcFast','atcHard','atcRev'],
  shanghai:['shRounds','shBull','shInstant','shATW'],
  hilo:['hlMode','hlVorl','hlDir','hlLives','hlCmp'],
  hs:['hsVisits'],
@@ -2812,6 +2817,8 @@ renderSecNums();
 $('dblCoNums').addEventListener('change',e=>{const v=+e.target.value;if(e.target.checked){if(!dblCoNums.includes(v))dblCoNums.push(v)}else dblCoNums=dblCoNums.filter(x=>x!==v);store.set('o_dblCoNums',dblCoNums);renderDblCoNums();updOpts()});
 $('secNums').addEventListener('change',e=>{const v=+e.target.value;if(e.target.checked){if(!secNums.includes(v))secNums.push(v)}else secNums=secNums.filter(x=>x!==v);store.set('o_secNums',secNums);renderSecNums();updOpts()});
 let mFormat=store.get('o_mFormat','race');
+// Around the Clock: Rückwurf schließt Schnell/Hardcore aus (muss vor updOpts laufen)
+['atcFast','atcHard','atcRev'].forEach(id=>$(id).addEventListener('change',()=>{if($(id).checked)(id==='atcRev'?['atcFast','atcHard']:['atcRev']).forEach(k=>{$(k).checked=false})}));
 $('mFormat').querySelectorAll('button').forEach(b=>b.onclick=()=>{mFormat=b.dataset.v;store.set('o_mFormat',mFormat);updOpts()});
 const outTxt={straight:'Straight Out',double:'Double Out',triple:'Triple Out',master:'Master Out'},inTxt={straight:'Straight In',double:'Double In',triple:'Triple In',master:'Master In'};
 const needOf=(n,f)=>f==='race'?n:Math.floor(n/2)+1;
@@ -2848,11 +2855,12 @@ function updOpts(){
   if(c.crHidden&&c.crNums==='random')t+=' 🎴 Hidden Targets: Die Zahlen sind verdeckt („?“) – ein Treffer auf eine gesuchte Zahl deckt sie auf und zählt.';
   $('crHelp').textContent=t;store.set('o_cricket',c)}
  // Around the Clock
- const a=readG('atc');$('atcFast').disabled=a.atcMode!=='all';$('atcFastL').classList.toggle('off',a.atcMode!=='all');$('atcHard').disabled=a.atcMode!=='all';$('atcHardL').classList.toggle('off',a.atcMode!=='all');
+ const a=readG('atc');$('atcFast').disabled=a.atcMode!=='all';$('atcFastL').classList.toggle('off',a.atcMode!=='all');$('atcHard').disabled=a.atcMode!=='all';$('atcHardL').classList.toggle('off',a.atcMode!=='all');$('atcRev').disabled=a.atcMode!=='all';$('atcRevL').classList.toggle('off',a.atcMode!=='all');
  {const md={all:'jedes Feld der Zahl',single:'nur Single (innen oder außen)',outer:'nur das äußere Single',inner:'nur das innere Single',double:'nur das Double',triple:'nur das Triple'}[a.atcMode];
   let t='Alle Zahlen der Reihe nach treffen – zählt: '+md+'. ';
   if(a.atcBull)t+='Bull ist dabei'+(a.atcMode==='double'?' (nur Bull 50)':' (Single Bull oder Bull)')+'. ';
   if(a.atcHard&&a.atcMode==='all')t+='🔥 Hardcore: Double zählt 2 Felder vor, Triple 3 – wer in einer Aufnahme kein Feld trifft, muss ein Feld zurück. ';
+  else if(a.atcRev&&a.atcMode==='all')t+='↩ Rückwurf: Jeder Treffer bringt dich 1 Feld vor. Double aufs Ziel wirft alle Gegner 1 Feld zurück, Triple 2'+(a.atcBull?' (Bull 50 zählt als Double)':'')+' – ab 2 Spielern. ';
   else if(a.atcFast&&a.atcMode==='all'&&!(+a.atcNeed>1))t+='⚡ Double springt ein Feld weiter, Triple zwei. ';
   if(+a.atcNeed>1)t+='Jedes Feld muss '+a.atcNeed+'× getroffen werden, bevor es weitergeht'+(a.atcFast&&a.atcMode==='all'?' (Double zählt 2, Triple 3 Treffer)':'')+'. ';
   if(+a.atcLaps>1)t+=a.atcLaps+' Durchgänge pro Leg. ';
@@ -2972,7 +2980,7 @@ new MutationObserver(fitSetup).observe($('plist'),{childList:true});
 const GAME_INFO={
  x01:{who:'1–8 Spieler · Klassiker',txt:['Jeder startet mit 501, 301, 170 oder einer eigenen Zahl und spielt sie mit seinen Aufnahmen auf genau 0 herunter.','Wie man rein- und rauskommt, legst du fest (Straight, Double, Triple, Master). Überwirft man sich, zählt die Aufnahme nicht (Bust).','Als Variante „Steal“ kann man dem Gegner Punkte oder Felder abnehmen.']},
  cricket:{who:'1–8 Spieler · Taktik',txt:['Die Zahlen 15–20 und Bull müssen je dreimal getroffen werden, dann sind sie „zu“. Wer eine Zahl zu hat, punktet darauf, solange der Gegner sie noch offen hat.','Varianten: Cut Throat (Punkte gehen an die Gegner), Abarbeiten ohne Punkte, zufällige oder eigene Zahlen, verdeckte Ziele.']},
- atc:{who:'1–8 Spieler · Treffsicherheit',txt:['Alle Felder der Reihe nach treffen – 1, 2, 3 … bis 20 (und Bull). Wer zuerst durch ist, gewinnt.','Einstellbar: welcher Ring zählt, Reihenfolge (auch Uhrzeigersinn oder zufällig), schneller Modus (Double/Triple zählen mehrfach) und Hardcore (Aufnahme ohne Treffer = ein Feld zurück).']},
+ atc:{who:'1–8 Spieler · Treffsicherheit',txt:['Alle Felder der Reihe nach treffen – 1, 2, 3 … bis 20 (und Bull). Wer zuerst durch ist, gewinnt.','Einstellbar: welcher Ring zählt, Reihenfolge (auch Uhrzeigersinn oder zufällig), schneller Modus (Double/Triple zählen mehrfach) und Hardcore (Aufnahme ohne Treffer = ein Feld zurück) oder Rückwurf (Double/Triple wirft alle Gegner 1/2 Felder zurück).']},
  shanghai:{who:'1–8 Spieler · Kurz & knackig',txt:['In Runde 1 zählt nur die 1, in Runde 2 nur die 2 und so weiter. Punkte = Feldwert × Ring.','Single, Double und Triple derselben Zahl in einer Aufnahme ist ein „Shanghai“ – je nach Einstellung der sofortige Sieg.']},
  killer:{who:'2–8 Spieler · Party',txt:['Jeder bekommt ein eigenes Feld. Wer sein Feld trifft, wird zum Killer und darf dann die Felder der anderen treffen – jeder Treffer kostet sie Leben.','Wer keine Leben mehr hat, ist raus. Der Letzte gewinnt. Regeln für Status, Heilen und Schaden sind einstellbar.']},
  x121:{who:'1–8 Spieler · Checkout-Training',txt:['Startziel 121: In wenigen Aufnahmen genau auschecken. Gelingt es, steigt das Ziel um 1, sonst fällt man zurück auf die Basis.','Die App zeigt Checkout-Wege und Stellhilfen. Ziele können auch zufällig sein.']},
@@ -5254,7 +5262,7 @@ const ATC=(()=>{
   else if(ord==='ccw')seq=(bull?[25]:[]).concat(CCW);
   else if(ord==='rand')seq=shuffle(asc).concat(bull?[25]:[]);
   else seq=asc.concat(bull?[25]:[]);
-  const hard=!!g.atcHard&&g.atcMode==='all',o={mode:g.atcMode,fast:(!!g.atcFast||hard)&&g.atcMode==='all',hard,laps,seq,ord,need:Math.max(1,+g.atcNeed||1)};
+  const hard=!!g.atcHard&&g.atcMode==='all',o={mode:g.atcMode,fast:(!!g.atcFast||hard)&&g.atcMode==='all',hard,rev:!!g.atcRev&&!hard&&!g.atcFast&&g.atcMode==='all'&&players.length>1,laps,seq,ord,need:Math.max(1,+g.atcNeed||1)};
   S={o,cur:0,visit:[],hold:false,over:false,win:-1,players:players.map(p=>({...p,pos:0,cnt:0,darts:0,hits:0,visits:0,tries:0,last:[]}))};
   startShell(self)};
  self.save=()=>clone(S);self.load=s=>{S=s};
@@ -5280,18 +5288,22 @@ const ATC=(()=>{
    if(step){p.tries=0;p.pos=Math.min(total(),p.pos+step)}}
   S.visit.push({label:lbl(nn,m),ok,pos:dartPos(nn,m,inn,meta),note:ok?(part?'✓ '+part:step>1?'⚡ +'+step:'✓ '+(t===25?'Bull':t)):'✗',cls:ok?'good':'bad'});
   if(p.pos>=total()){S.win=S.cur;S.over=true;S.hold=true;return true}
+  // Rückwurf: Double/Triple aufs Ziel wirft alle Gegner 1/2 Felder zurück (nie unter den Start)
+  if(S.o.rev&&ok&&m>1){const k=m-1;S.visit[S.visit.length-1].note='Gegner −'+k;
+   S.players.forEach(q=>{const b=Math.min(k,q.pos);if(q===p||!b)return;q.pos-=b;q.cnt=0;q.tries=0;q.kb=(q.kb||0)+b;p.sent=(p.sent||0)+b});
+   toast('↩ '+(m===3?'Triple':'Double')+'! Alle Gegner '+k+' zurück','good')}
   if(S.visit.length>=3){S.hold=true;
    // Hardcore: ganze Aufnahme ohne Treffer → ein Feld zurück
    if(S.o.hard&&!S.visit.some(d=>d.ok)&&p.pos>0){p.pos--;p.back=(p.back||0)+1;p.cnt=0;S.visit[2].note='✗ ↩ −1';toast('🔥 Kein Treffer – ein Feld zurück','bad')}}
   return true};
- self.next=()=>{const p=S.players[S.cur];p.last=S.visit;S.visit=[];S.hold=false;S.cur=(S.cur+1)%n()};
+ self.next=()=>{const p=S.players[S.cur];p.last=S.visit;p.kb=0;S.visit=[];S.hold=false;S.cur=(S.cur+1)%n()};
  self.finish=()=>{S.over=true;S.hold=false;
   const s=[...S.players].sort((a,b)=>b.pos-a.pos||a.darts-b.darts),rk=rankBy(s,p=>p.pos+'|'+(p.pos>=total()?p.darts:'')),w=s[0];
   const legStats={};S.players.forEach(p=>legStats[p.name+'|'+p.color]={hits:p.hits,darts:p.darts});
-  showFinished({game:'🕐 Around the Clock · '+({all:'Alle Felder',single:'Single',outer:'Single außen',inner:'Single innen',double:'Double',triple:'Triple'})[S.o.mode]+(S.o.hard?' · 🔥 Hardcore':S.o.fast?' · Schnell':'')+(S.o.laps>1?' · '+S.o.laps+' Runden':''),icon:'🕐',legStats,
+  showFinished({game:'🕐 Around the Clock · '+({all:'Alle Felder',single:'Single',outer:'Single außen',inner:'Single innen',double:'Double',triple:'Triple'})[S.o.mode]+(S.o.hard?' · 🔥 Hardcore':S.o.rev?' · ↩ Rückwurf':S.o.fast?' · Schnell':'')+(S.o.laps>1?' · '+S.o.laps+' Runden':''),icon:'🕐',legStats,
    sub:w.pos>=total()?'durch mit <b>'+w.darts+'</b> Darts':'',facts:[['Felder',total()]],
-   mainLabel:'Fortschritt',cols:['Darts','Treffer','Trefferquote','Ø Darts / Feld'],
-   rows:s.map((p,i)=>({name:p.name,color:p.color,rank:rk[i],main:p.pos>=total()?'✓':p.pos+'/'+total(),cells:[p.darts,p.hits,pct(p.hits,p.darts),fmt1(p.pos?p.darts/p.pos:null)]})),
+   mainLabel:'Fortschritt',cols:['Darts','Treffer','Trefferquote','Ø Darts / Feld'].concat(S.o.rev?['Zurückgeworfen']:[]),
+   rows:s.map((p,i)=>({name:p.name,color:p.color,rank:rk[i],main:p.pos>=total()?'✓':p.pos+'/'+total(),cells:[p.darts,p.hits,pct(p.hits,p.darts),fmt1(p.pos?p.darts/p.pos:null)].concat(S.o.rev?[p.sent||0]:[])})),
    extra:[{title:'Fortschritt',html:fxBars(s.map(p=>({name:p.name,color:p.color,v:p.pos,txt:Math.round(100*p.pos/total())+' %'})))}]})};
  self.finishNow=()=>{if(S){S.over=true;S.hold=false;self.finish()}};
  self.matchCols=M=>({cols:['Trefferquote'],cells:p=>{const a=M.acc[M.key(p)]||{};return [pct(a.hits||0,a.darts||0)]}});
@@ -5303,24 +5315,25 @@ const ATC=(()=>{
  const dotsOf=v=>v.map(d=>d.pos?{...d.pos,ok:d.ok}:null);
  self.render=()=>{
   const p=S.players[S.cur],ad=isAD(),solo=n()===1,done=p.pos>=total(),t=tgt(p);
-  $('gTitle').textContent='Around the Clock';$('gSub').textContent=({all:'Alle Felder',single:'Nur Single',outer:'Single außen',inner:'Single innen',double:'Nur Double',triple:'Nur Triple'})[S.o.mode]+(S.o.hard?' · 🔥 Hardcore':S.o.fast?' · ⚡ Schnell':'')+(S.o.laps>1?' · Runde '+Math.min(S.o.laps,Math.floor(p.pos/L())+1)+'/'+S.o.laps:'');
+  $('gTitle').textContent='Around the Clock';$('gSub').textContent=({all:'Alle Felder',single:'Nur Single',outer:'Single außen',inner:'Single innen',double:'Nur Double',triple:'Nur Triple'})[S.o.mode]+(S.o.hard?' · 🔥 Hardcore':S.o.rev?' · ↩ Rückwurf':S.o.fast?' · ⚡ Schnell':'')+(S.o.laps>1?' · Runde '+Math.min(S.o.laps,Math.floor(p.pos/L())+1)+'/'+S.o.laps:'');
   const bigT=q=>q.pos>=total()?'✓':pre(tgt(q))+(S.o.need>1?'<sup>'+(q.cnt||0)+'/'+S.o.need+'</sup>':'');
+  const kb=q=>q.kb?'<span class="atc-kb">↩ −'+q.kb+'</span>':'';
   const head='<div class="tb-head" style="--pc:'+p.color+'"><div><small>Ziel</small><b class="cur">'+(done?'✓':pre(t))+'</b>'+(!done&&(sub()||S.o.need>1)?'<em>'+[sub(),S.o.need>1?(p.cnt||0)+' / '+S.o.need+' Treffer':''].filter(Boolean).join(' · ')+'</em>':'')+'</div><div><small>Danach</small><b class="nx">'+(nextTxt(p)||'–')+'</b></div><div><small>Treffer</small><b>'+p.hits+'<span> / '+p.darts+'</span></b><em>'+pct(p.hits,p.darts)+'</em></div></div>';
   const board=tgtBoard(stFor(p),dotsOf(S.visit.length?S.visit:[]),ad?'':'boc-main');
   if(ad){
    $('pStrip').innerHTML=solo?'':S.players.map((q,i)=>{const act=i===S.cur,isN=i===(S.cur+1)%n()&&!act;
     return pcard(q,{active:act,next:isN,tag:act?'am Wurf':isN?'als Nächstes':'',sub:'<b>'+q.hits+'</b> Treffer · Nächste: '+(nextTxt(q)||'–'),
      mid:'<div class="pc-main"><div class="pc-big">'+bigT(q)+'</div>'+tgtBoard(stFor(q),null,'tb-mini',true)+'</div>',
-     stats:[['Darts',q.darts],['Quote',pct(q.hits,q.darts)],['Versuche',q.tries]],vis:pvTiles((act?S.visit:q.last||[]).map(d=>({val:d.label,label:d.note,cls:d.cls})),act,S.hold,null)})}).join('');
+     stats:[['Darts',q.darts],['Quote',pct(q.hits,q.darts)],q.kb?['Rückwurf',kb(q)]:['Versuche',q.tries]],vis:pvTiles((act?S.visit:q.last||[]).map(d=>({val:d.label,label:d.note,cls:d.cls})),act,S.hold,null)})}).join('');
    $('stage').innerHTML='';
    $('sideBoard').innerHTML=tbSide(p.color,head,board,solo?pvTiles(S.visit.map(d=>({val:d.label,label:d.note,cls:d.cls})),true,S.hold,null):null);
   }else if(mobG()){mobMode(1);
    $('stage').innerHTML=mobRows(S.players.map((q,i)=>{const act=i===S.cur;
     return {color:q.color,active:act,big:bigT(q),dn:q.darts,name:q.name,darts:(act?S.visit:q.last||[]).map(d=>({l:d.label,cls:d.cls})),sum:q.pos+' / '+total(),
-     cells:mobLS(q,[[q.hits,'Treffer'],[q.darts,'Darts']]),avg:pct(q.hits,q.darts),note:q.pos<total()?'Danach: '+(nextTxt(q)||'–'):''}}));
+     cells:mobLS(q,[[q.hits,'Treffer'],[q.darts,'Darts']]),avg:pct(q.hits,q.darts),note:q.pos<total()?(q.kb?kb(q)+' zurückgeworfen · ':'')+'Danach: '+(nextTxt(q)||'–'):''}}));
   }else{mobMode(0);
    $('pStrip').classList.toggle('hidden',solo);
-   $('pStrip').innerHTML=S.players.map((q,i)=>stripTile(q,i===S.cur,bigT(q),q.pos+'/'+total()+' · '+pct(q.hits,q.darts))).join('');
+   $('pStrip').innerHTML=S.players.map((q,i)=>stripTile(q,i===S.cur,bigT(q),q.pos+'/'+total()+' · '+pct(q.hits,q.darts)+(q.kb?' · '+kb(q):''))).join('');
    $('stage').innerHTML='<div class="ng">'+head+'<div class="tb-box">'+board+'</div></div>';
   }
   $('gMsg').innerHTML='<b style="color:'+p.color+'">'+esc(p.name)+(solo?'':' ist dran')+'</b><span>'+(done?'🏆 Geschafft!':'Ziel: '+pre(t)+(sub()?' ('+sub()+')':''))+'</span>';
