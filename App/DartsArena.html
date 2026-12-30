@@ -3311,7 +3311,7 @@ function updateAdBar(){
  if(inputMode!=='autodarts')return;const g=Shell.game,st=$('adState'),nb=$('adNext');if(!g)return;
  const hold=g.holding(),len=g.visitLen();let t,hot=false;
  const legP=Match.pending&&Match.pending.pre&&!Match.pending.done;
- if(g.over()){t=Shell.waitFin?(legP?'Leg vorbei – Darts ziehen = bestätigen, dann nächstes Leg':'Spiel vorbei – Darts ziehen für die Auswertung'):'Spiel vorbei';hot=Shell.waitFin}
+ if(g.over()){t=g===BullOff?(Shell.waitFin?'Ausbullen fertig – Dart ziehen, dann geht es los':'Ausbullen fertig'):Shell.waitFin?(legP?'Leg vorbei – Darts ziehen = bestätigen, dann nächstes Leg':'Spiel vorbei – Darts ziehen für die Auswertung'):'Spiel vorbei';hot=Shell.waitFin}
  else if(Bot.turn()){const c=botNow();t='🤖 '+c.b.p.name+(hold?' zieht die Darts':' wirft …')}
  else if(!AD.connected&&AD.running)t='Autodarts nicht verbunden – Wurf antippen zum Eintragen';
  else if(AD.bm===false)t='Autodarts gestoppt – starten oder Wurf antippen';
@@ -3321,7 +3321,7 @@ function updateAdBar(){
  else if(AD.noDarts&&len===0){t='Takeout ohne erkannte Darts – „Nächster“ drücken, falls geworfen wurde';hot=true}
  else if(/takeout/i.test(AD.status))t='Takeout …';
  else t='Dart '+(len+1)+' von 3';
- st.textContent=t;st.classList.toggle('hot',hot);nb.classList.toggle('hot',hold||AD.toStuck||Shell.waitFin||(AD.noDarts&&len===0&&!g.over()));nb.disabled=g.over()&&!Shell.waitFin;nb.textContent=g.over()?(legP?'Nächstes Leg ⏭':'Auswertung 🏆'):'Nächster ⏭';
+ st.textContent=t;st.classList.toggle('hot',hot);nb.classList.toggle('hot',hold||AD.toStuck||Shell.waitFin||(AD.noDarts&&len===0&&!g.over()));nb.disabled=g.over()&&!Shell.waitFin;nb.textContent=g.over()?(g===BullOff?'Spiel starten ⏭':legP?'Nächstes Leg ⏭':'Auswertung 🏆'):'Nächster ⏭';
 }
 // Tippen auf eine Wurfkachel
 $('scrGame').addEventListener('click',e=>{
@@ -4900,6 +4900,7 @@ const BullOff=(()=>{
  }
  self.next=()=>{S.hold=false;if(S.k<S.g.ids.length-1){S.k++;return}const was=S.note;resolve(S);if(S.note&&S.note!==was)toast('🔁 '+S.note,'info')};
  self.finish=()=>{
+  if(Shell.preFin)return;   // Autodarts: letzter Dart steckt noch → erst mit dem Takeout (Shell.confirm) geht das Spiel los
   const rank=S.slots.map(i=>S.orig[i]),last=bullLast(S.next),order=last?rank.slice().reverse():rank;   // Boccia, Battle Royale, Last Man Standing: Sieger wirft als Letzter (Verlierer beginnt)
   bullAnnounce(rank[0],last?'wirft als Letzter':'beginnt',order);
   Match.first(order.map(p=>({name:p.name,color:p.color})));
