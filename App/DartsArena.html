@@ -3881,7 +3881,7 @@ const Golf=(()=>{
  const eff=p=>{let mn=0,us=0;for(let x=0;x<=Math.min(S.hole,S.holes-1);x++){if(x===S.hole&&!p.done&&!S.over)continue;if(x===S.hole&&!p.done)continue;mn+=minFor(x);us+=cnt(p,x)}return us?Math.round(100*mn/us):null};
  const effTxt=p=>{const e=eff(p);return e==null?'–':e+' %'};
  const outOk=m=>S.out==='straight'||(S.out==='double'?m===2:m>=2);
- // Longshot = ein Dart bringt mind. LONG Meter näher ans Loch (p.ls), Longshot-Finish = Einlochen aus mind. LONG Metern (p.lf), am Loch vorbei = Rest fällt von über 0 unter 0 (p.ov)
+ // Longshot = ein Dart bringt mind. LONG Meter näher ans Loch (p.ls), Longshot-Finish = Einlochen aus mind. LONG Metern (p.lf), am Loch vorbei = Rest springt über die 0, egal aus welcher Richtung (p.ov)
  const LONG=20,golds=p=>p.gold.filter(Boolean).length,hios=p=>p.holes.filter((c,x)=>c===1&&p.gold[x]).length;
  // Meter aufs Loch zu (netto): fertige Löcher ganz, laufendes Loch Ziel − Abstand; Überwerfen bringt nur, was man wirklich näher liegt
  const metres=p=>{let m=0;for(let x=0;x<S.hole;x++)m+=S.targets[x];return m+S.targets[S.hole]-Math.abs(p.rest)};
@@ -3891,7 +3891,7 @@ const Golf=(()=>{
  // laufendes Leg + abgeschlossene Legs des Matches
  const gSt=p=>{const a=Match.on&&Match.acc?{...(Match.acc[Match.key(p)]||{})}:{};mergeStats(a,legSt(p));return a};
  // frei wählbare Statistik-Zeile (StatPick, wie X01): darts.golfStats (Monitor) / darts.golfStatsM (Handy-Leiste)
- const GST=[{k:'ls',l:'Longshots',sh:'LS',d:'Darts, die mind. '+LONG+' Meter näher ans Loch bringen'},{k:'lf',l:'LS-Finish',sh:'Finish',d:'Longshot-Finish: aus mind. '+LONG+' Metern mit einem Dart eingelocht'},{k:'ov',l:'Vorbei',d:'so oft am Loch vorbei (Rest unter 0)'},{k:'m3',l:'m/3 Darts',sh:'m/3',d:'Meter aufs Loch zu pro 3 Darts'},
+ const GST=[{k:'ls',l:'Longshots',sh:'LS',d:'Darts, die mind. '+LONG+' Meter näher ans Loch bringen'},{k:'lf',l:'LS-Finish',sh:'Finish',d:'Longshot-Finish: aus mind. '+LONG+' Metern mit einem Dart eingelocht'},{k:'ov',l:'Vorbei',d:'so oft über die 0 hinaus, aus Plus oder Minus'},{k:'m3',l:'m/3 Darts',sh:'m/3',d:'Meter aufs Loch zu pro 3 Darts'},
   {k:'eff',l:'Effizienz',sh:'Eff.',d:'Minimum ÷ gebraucht, aktuelles Leg'},{k:'gold',l:'Gold',d:'Gold-Löcher im aktuellen Leg'},{k:'tot',l:'Gesamt',d:'Darts bzw. Aufnahmen im aktuellen Leg'}];
  const gstKey=()=>mobG()?'golfStatsM':'golfStats',gstDef=()=>mobG()?['ls','lf','ov','m3']:['ls','lf','ov','m3','eff'];
  const gstSel=()=>{const v=store.get(gstKey(),null);return Array.isArray(v)?v:gstDef()};
@@ -3904,12 +3904,12 @@ const Golf=(()=>{
   const p=S.players[S.player],h=S.hole;if(p.done||p.visit.length>=3)return false;
   if(!p.visit.length){p.vh[h]++;p.vtotal++;p.vstart=p.rest}
   const score=n*m,before=Math.abs(p.rest);p.total++;p.holes[h]++;
-  let nr=p.rest>0?p.rest-score:p.rest<0?p.rest+score:0,bust=false;const wasPos=p.rest>0;
+  let nr=p.rest>0?p.rest-score:p.rest<0?p.rest+score:0,bust=false;const was=p.rest;
   if(nr===0&&score>0&&!outOk(m)){bust=true;nr=p.vstart}          // falscher Out-Dart → Bust
   p.rest=nr;
   if(bust)p.bpad=(p.bpad||0)+2-p.visit.length;
   else{if(before-Math.abs(nr)>=LONG){p.ls=(p.ls||0)+1;if(nr===0)p.lf=(p.lf||0)+1}
-   if(wasPos&&nr<0)p.ov=(p.ov||0)+1}
+   if(was*nr<0)p.ov=(p.ov||0)+1}
   p.visit.push({label:lbl(n,m),score,bust,good:!bust&&(p.rest===0||Math.abs(p.rest)<before)});
   if(bust)toast('💥 BUST – '+(S.out==='double'?'Double':'Double/Triple')+' zum Einlochen nötig','bad');
   if(p.rest===0&&!bust){p.done=true;const c=cnt(p,h),hio=p.holes[h]===1;
