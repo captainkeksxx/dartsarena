@@ -5008,8 +5008,10 @@ const X01=(()=>{
   return true};
  function endVisit(){
   const o=S.o,p=S.players[S.cur],bust=S.visit.some(d=>d.bust),sum=bust?0:S.visit.reduce((a,d)=>a+d.pts,0),chk=!bust&&p.rem===0;
-  p.scored+=sum;if(p.visits<=3){p.f9p+=sum;p.f9d+=S.visit.length}
-  if(p.vstart>100){p.scP=(p.scP||0)+sum;p.scD=(p.scD||0)+S.visit.length}   // Scoring Ø: Aufnahmen, die über 100 Rest beginnen
+  // Bust zählt im Schnitt als volle Aufnahme (3 Darts, 0 Punkte), auch wenn er schon mit Dart 1 oder 2 passiert: p.bpad = fehlende Darts
+  const vd=bust?3:S.visit.length;if(bust)p.bpad=(p.bpad||0)+3-S.visit.length;
+  p.scored+=sum;if(p.visits<=3){p.f9p+=sum;p.f9d+=vd}
+  if(p.vstart>100){p.scP=(p.scP||0)+sum;p.scD=(p.scD||0)+vd}   // Scoring Ø: Aufnahmen, die über 100 Rest beginnen
   p.maxVisit=Math.max(p.maxVisit,sum);if(sum===180)p.n180++;else if(sum>=140)p.n140++;else if(sum>=100)p.n100++;else if(sum>=60)p.n60=(p.n60||0)+1;
   if(chk){p.co++;p.maxCo=Math.max(p.maxCo,sum)}
   (p.vh=p.vh||[]).push({s:sum,b:bust});
@@ -5040,12 +5042,13 @@ const X01=(()=>{
   if(o.max&&S.cur===n()-1&&S.players.every(q=>q.visits>=o.max)&&S.pend<0){S.tie=true;S.over=true}
  }
  self.next=()=>{const p=S.players[S.cur];p.last=S.visit;S.visit=[];S.hold=false;S.cur=(S.cur+1)%n()};
- const avg=p=>p.darts?p.scored/p.darts*3:null;
+ const aD=p=>(p.darts||0)+(p.bpad||0);   // Darts für den Schnitt (inkl. Bust-Auffüllung)
+ const avg=p=>aD(p)?p.scored/aD(p)*3:null;
  const scAvg=p=>p.scD?p.scP/p.scD*3:null;
  const mAcc=q=>Match.on&&Match.acc?(Match.acc[Match.key(q)]||{}):{};   // abgeschlossene Legs dieses Matches
  // Statistik über das ganze Spiel (bisherige Legs + laufendes Leg), laufende Aufnahme auf 3 Darts hochgerechnet
- const gStats=q=>{const A=mAcc(q),act=q===S.players[S.cur],k=act&&!S.hold?S.visit.length:0,vs=k?S.visit.reduce((a,d)=>a+d.pts,0):0,pr=k?vs/k*3:0,xd=k?3:0,dc=q.darts-k;
-  const leg=dc+xd?(q.scored+pr)/(dc+xd)*3:null,all=(A.darts||0)+dc+xd?((A.scored||0)+q.scored+pr)/((A.darts||0)+dc+xd)*3:null;
+ const gStats=q=>{const A=mAcc(q),act=q===S.players[S.cur],k=act&&!S.hold?S.visit.length:0,vs=k?S.visit.reduce((a,d)=>a+d.pts,0):0,pr=k?vs/k*3:0,xd=k?3:0,dc=aD(q)-k,Ad=aD(A);
+  const leg=dc+xd?(q.scored+pr)/(dc+xd)*3:null,all=Ad+dc+xd?((A.scored||0)+q.scored+pr)/(Ad+dc+xd)*3:null;
   const sl=k&&q.vstart>100,sd=(A.scD||0)+(q.scD||0)+(sl?3:0),sc=sd?((A.scP||0)+(q.scP||0)+(sl?pr:0))/sd*3:null;
   const sdL=(q.scD||0)+(sl?3:0),scL=sdL?((q.scP||0)+(sl?pr:0))/sdL*3:null;
   return {leg,all,sc,scL,co:(A.co||0)+q.co,coAtt:(A.coAtt||0)+q.coAtt}};
@@ -5067,7 +5070,7 @@ const X01=(()=>{
   S.over=true;S.hold=false;const o=S.o;
   const s=[...S.players].sort((a,b)=>(S.players.indexOf(b)===S.win)-(S.players.indexOf(a)===S.win)||a.rem-b.rem||(avg(b)||0)-(avg(a)||0));
   const rk=S.tie?s.map(()=>1):rankBy(s,p=>(S.players.indexOf(p)===S.win?'W':'')+p.rem);const w=s[0];
-  const legStats={};S.players.forEach(p=>legStats[p.name+'|'+p.color]={busts:p.busts||0,wL:S.players.indexOf(p)===S.win?1:0,wD:S.players.indexOf(p)===S.win?p.darts:0,minLeg:S.players.indexOf(p)===S.win?p.darts:0,scored:p.scored,darts:p.darts,n180:p.n180,n140:p.n140,n100:p.n100,n60:p.n60||0,co:p.co,coAtt:p.coAtt,maxCo:p.maxCo,maxVisit:p.maxVisit,stolen:p.stolen,scP:p.scP||0,scD:p.scD||0});
+  const legStats={};S.players.forEach(p=>legStats[p.name+'|'+p.color]={busts:p.busts||0,wL:S.players.indexOf(p)===S.win?1:0,wD:S.players.indexOf(p)===S.win?p.darts:0,minLeg:S.players.indexOf(p)===S.win?p.darts:0,scored:p.scored,darts:p.darts,bpad:p.bpad||0,n180:p.n180,n140:p.n140,n100:p.n100,n60:p.n60||0,co:p.co,coAtt:p.coAtt,maxCo:p.maxCo,maxVisit:p.maxVisit,stolen:p.stolen,scP:p.scP||0,scD:p.scD||0});
   showFinished({game:'💯 '+o.start+' · '+(o.inn!=='straight'?inTxt[o.inn]+' · ':'')+outTxt[o.out]+(o.fb?' · Full Bull':'')+(o.steal?' · Steal':''),icon:'💯',legStats,
    sub:S.tie?'Unentschieden – '+o.max+' Aufnahmen erreicht':(S.win>=0?(n()>1?'checkt ':'Checkout ')+'mit <b>'+w.darts+'</b> Darts · Ø '+fmt1(avg(w)):''),
    facts:[['Darts gesamt',S.players.reduce((a,p)=>a+p.darts,0)]].concat(o.steal?[['Gestohlen',S.players.reduce((a,p)=>a+p.stolen,0)+' Pkt.']]:[]),
@@ -5075,7 +5078,7 @@ const X01=(()=>{
    rows:s.map((p,i)=>({name:p.name,color:p.color,rank:rk[i],main:p.rem===0?'✓':p.rem,cells:[fmt1(avg(p)),fmt1(p.f9d?p.f9p/p.f9d*3:null),fmt1(scAvg(p)),p.maxVisit,p.n100,p.n140,p.n180,pct(p.co,p.coAtt)+(p.coAtt?' <span class="mut">('+p.co+'/'+p.coAtt+')</span>':''),p.maxCo||'–',p.darts].concat(o.steal?[p.stolen,p.lost]:[])})),
    extra:[{title:'Ø pro Aufnahme',html:fxBars(s.map(p=>({name:p.name,color:p.color,v:avg(p)||0,txt:fmt1(avg(p))})))}]})};
  self.finishNow=()=>{if(S){S.over=true;S.hold=false;self.finish()}};
- self.matchCols=M=>({cols:['Ø 3-Dart','Scoring Ø','Höchste','100+','140+','180','Checkout','Höchster CO','Darts'],cells:p=>{const a=M.acc[M.key(p)]||{};return [fmt1(a.darts?a.scored/a.darts*3:null),fmt1(a.scD?a.scP/a.scD*3:null),a.maxVisit||0,a.n100||0,a.n140||0,a.n180||0,pct(a.co||0,a.coAtt||0),a.maxCo||'–',a.darts||0]}});
+ self.matchCols=M=>({cols:['Ø 3-Dart','Scoring Ø','Höchste','100+','140+','180','Checkout','Höchster CO','Darts'],cells:p=>{const a=M.acc[M.key(p)]||{};return [fmt1(aD(a)?a.scored/aD(a)*3:null),fmt1(a.scD?a.scP/a.scD*3:null),a.maxVisit||0,a.n100||0,a.n140||0,a.n180||0,pct(a.co||0,a.coAtt||0),a.maxCo||'–',a.darts||0]}});
  // Was muss der Werfer für einen Steal treffen?
  function stealNeed(){const o=S.o;if(!o.steal||n()<2||S.hold)return null;const A=S.players[prevOf(S.cur)],L=A.lastV;if(!L||L.bust||!(L.pts>0))return null;
   if(o.mode==='total')return {what:String(L.pts),how:'Punkte',amt:o.stack?L.pot:L.pts,from:A.name};
