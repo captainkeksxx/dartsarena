@@ -318,6 +318,7 @@ body.ad .grow.active .gchip{padding:14px 0}
 .gr-hist b{margin-left:auto;color:var(--text);font-size:1.1em}
 .gr-note{font-size:.78rem;color:var(--muted);font-weight:700;margin-top:3px}
 .gr-note.warn{color:#ff8592}
+.gr-st{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:4px;font-size:.78rem;color:var(--muted);font-weight:700;cursor:pointer}.gr-st b{color:var(--text);margin-left:4px}
 body.ad .grow{padding:9px 12px}body.ad .grow .gr-rest{font-size:2.3rem}body.ad .grow .gchip{font-size:1.2rem;padding:6px 0}body.ad .grow .gr-name{font-size:1.15rem}
 body.ad .grow.active .gr-rest{font-size:clamp(3.4rem,16vw,6rem)}body.ad .grow.active .gr-name{font-size:1.5rem}body.ad .glist{gap:8px}body.ad .glist>:first-child{margin-top:auto}body.ad .glist>:last-child{margin-bottom:auto}
 body.man .grow:not(.active){padding:4px 10px}
@@ -1421,6 +1422,7 @@ body.mob #fxBox.fxopen #fxHead::after{content:"▴"}
 body.mob #fxBox:not(.fxopen)>#fxSw,body.mob #fxBox:not(.fxopen)>#fxHelp{display:none!important}
 /* ===== Golf Handy im X01-Design: Zeile „Löcher“ statt Checkout-Weg (r.hist in mobRows) ===== */
 .mr.has-hist.has-note,.mr.av2.has-hist.has-note{grid-template-areas:"bar big d1 d2 d3 c1 c2" "bar name sum sum sum c3 c4" "bar rl hs hs hs hs hs"}
+.mr.av2.has-note.has-hist.has-st{grid-template-areas:"bar big d1 d2 d3 c1 c2" "bar name sum sum sum c3 c4" "bar rl hs hs hs hs hs" "bar st st st st st st"}
 .mr .mr-hs{grid-area:hs;justify-content:flex-start;flex-wrap:wrap;gap:2px 3px;padding:3px 6px;font-family:var(--cond);font-weight:700;font-size:1rem;color:#b8c6d3;line-height:1.15}
 .mr .mr-hs span{min-width:1.35em;padding:0 3px;border-radius:5px;background:rgba(255,255,255,.05);text-align:center}
 .mr .mr-hs.many{font-size:.88rem;gap:2px}.mr .mr-hs.many span{min-width:1.2em;padding:0 2px}
@@ -3451,7 +3453,7 @@ function scard(q,o){
   '<div class="sc-tag">'+(o.tag||'')+'</div>'+
   '<div class="sc-main"><div class="sc-big'+(o.bigCls?' '+o.bigCls:'')+'">'+o.big+'</div></div>'+
   '<div class="sc-vis">'+o.vis+'</div>'+(o.hist||'<div class="sc-hist"></div>')+
-  (n=>{const c=n>6?Math.ceil(n/2):n;return '<div class="sc-stats'+(n>6?' two':'')+(o.statsCfg?' cfg':'')+'"'+(o.statsCfg?' data-stcfg="1" title="Statistiken auswählen"':'')+' style="'+(c>3?'--sn:'+c+';':'')+(n>6?'grid-template-columns:repeat('+c+',minmax(0,1fr))':'')+'">'+(o.stats||[]).map(s=>'<div><small>'+s[0]+'</small><b>'+s[1]+'</b></div>').join('')+(o.statsCfg&&!n?'<div class="sc-stnone">Statistik antippen zum Einblenden</div>':'')+(o.statsCfg?'<i class="sc-stadd">+</i>':'')+'</div>'})((o.stats||[]).length)+
+  (n=>{const mx=o.stMax||6,c=n>mx?Math.max(Math.ceil(n/2),Math.min(3,n)):n;return '<div class="sc-stats'+(n>mx?' two':'')+(o.statsCfg?' cfg':'')+'"'+(o.statsCfg?' data-stcfg="1" title="Statistiken auswählen"':'')+' style="'+(c>3?'--sn:'+c+';':'')+(n>mx?'grid-template-columns:repeat('+c+',minmax(0,1fr))':'')+'">'+(o.stats||[]).map(s=>'<div><small>'+s[0]+'</small><b>'+s[1]+'</b></div>').join('')+(o.statsCfg&&!n?'<div class="sc-stnone">Statistik antippen zum Einblenden</div>':'')+(o.statsCfg?'<i class="sc-stadd">+</i>':'')+'</div>'})((o.stats||[]).length)+
  '</div>';
 }
 // Trefferkachel: oben groß (Punkte bzw. Feld), darunter klein (Feld bzw. Wirkung), optional Zusatz
@@ -3879,14 +3881,35 @@ const Golf=(()=>{
  const eff=p=>{let mn=0,us=0;for(let x=0;x<=Math.min(S.hole,S.holes-1);x++){if(x===S.hole&&!p.done&&!S.over)continue;if(x===S.hole&&!p.done)continue;mn+=minFor(x);us+=cnt(p,x)}return us?Math.round(100*mn/us):null};
  const effTxt=p=>{const e=eff(p);return e==null?'–':e+' %'};
  const outOk=m=>S.out==='straight'||(S.out==='double'?m===2:m>=2);
+ // Longshot = ein Dart bringt mind. LONG Meter näher ans Loch (p.ls), Longshot-Finish = Einlochen aus mind. LONG Metern (p.lf), am Loch vorbei = Rest fällt von über 0 unter 0 (p.ov)
+ const LONG=20,golds=p=>p.gold.filter(Boolean).length,hios=p=>p.holes.filter((c,x)=>c===1&&p.gold[x]).length;
+ // Meter aufs Loch zu (netto): fertige Löcher ganz, laufendes Loch Ziel − Abstand; Überwerfen bringt nur, was man wirklich näher liegt
+ const metres=p=>{let m=0;for(let x=0;x<S.hole;x++)m+=S.targets[x];return m+S.targets[S.hole]-Math.abs(p.rest)};
+ const legSt=p=>{let mn=0,us=0;for(let x=0;x<=S.hole;x++)if(x<S.hole||p.done){mn+=minFor(x);us+=cnt(p,x)}
+  return {ls:p.ls||0,lf:p.lf||0,ov:p.ov||0,m:metres(p),darts:p.total,bpad:p.bpad||0,gold:golds(p),hio:hios(p),mn,us}};
+ const m3=a=>{const d=(a.darts||0)+(a.bpad||0);return d?(a.m||0)/d*3:null};   // Bust zählt wie bei X01 als volle Aufnahme (bpad)
+ // laufendes Leg + abgeschlossene Legs des Matches
+ const gSt=p=>{const a=Match.on&&Match.acc?{...(Match.acc[Match.key(p)]||{})}:{};mergeStats(a,legSt(p));return a};
+ // frei wählbare Statistik-Zeile (StatPick, wie X01): darts.golfStats (Monitor) / darts.golfStatsM (Handy-Leiste)
+ const GST=[{k:'ls',l:'Longshots',sh:'LS',d:'Darts, die mind. '+LONG+' Meter näher ans Loch bringen'},{k:'lf',l:'LS-Finish',sh:'Finish',d:'Longshot-Finish: aus mind. '+LONG+' Metern mit einem Dart eingelocht'},{k:'ov',l:'Vorbei',d:'so oft am Loch vorbei (Rest unter 0)'},{k:'m3',l:'m/3 Darts',sh:'m/3',d:'Meter aufs Loch zu pro 3 Darts'},
+  {k:'eff',l:'Effizienz',sh:'Eff.',d:'Minimum ÷ gebraucht, aktuelles Leg'},{k:'gold',l:'Gold',d:'Gold-Löcher im aktuellen Leg'},{k:'tot',l:'Gesamt',d:'Darts bzw. Aufnahmen im aktuellen Leg'}];
+ const gstKey=()=>mobG()?'golfStatsM':'golfStats',gstDef=()=>mobG()?['ls','lf','ov','m3']:['ls','lf','ov','m3','eff'];
+ const gstSel=()=>{const v=store.get(gstKey(),null);return Array.isArray(v)?v:gstDef()};
+ const gstRow=(p,sh)=>{const a=gSt(p),mt=m3(a),v={ls:a.ls,lf:a.lf,ov:a.ov,m3:sh&&mt!=null?Math.round(mt):fmt1(mt),eff:effTxt(p).replace(' ',''),gold:golds(p),tot:tot(p)};
+  return gstSel().map(k=>GST.find(x=>x.k===k)).filter(Boolean).map(x=>[sh&&x.sh||x.l,v[x.k]])};   // sh = kurze Beschriftung (schmale Karten ab 5 Spielern)
+ self.statsCfg=()=>({title:mobG()?'Golf-Statistik (Handy-Leiste)':'Golf-Statistik',key:gstKey(),all:GST,sel:gstSel(),def:gstDef()});
+ self.matchCols=M=>({cols:['⭐ Gold','Hole-in-One','Effizienz','Longshots (20+)','Longshot-Finishes','Am Loch vorbei','Meter / 3 Darts'],cells:p=>{const a=M.acc[M.key(p)]||{};return [a.gold||0,a.hio||'–',pct(a.mn||0,a.us||0),a.ls||0,a.lf||0,a.ov||0,fmt1(m3(a))]}});
  const unit=n=>V()?(n===1?'Aufnahme':'Aufnahmen'):(n===1?'Dart':'Darts');
  self.throwDart=(n,m,inn,meta)=>{
   const p=S.players[S.player],h=S.hole;if(p.done||p.visit.length>=3)return false;
   if(!p.visit.length){p.vh[h]++;p.vtotal++;p.vstart=p.rest}
   const score=n*m,before=Math.abs(p.rest);p.total++;p.holes[h]++;
-  let nr=p.rest>0?p.rest-score:p.rest<0?p.rest+score:0,bust=false;
+  let nr=p.rest>0?p.rest-score:p.rest<0?p.rest+score:0,bust=false;const wasPos=p.rest>0;
   if(nr===0&&score>0&&!outOk(m)){bust=true;nr=p.vstart}          // falscher Out-Dart → Bust
   p.rest=nr;
+  if(bust)p.bpad=(p.bpad||0)+2-p.visit.length;
+  else{if(before-Math.abs(nr)>=LONG){p.ls=(p.ls||0)+1;if(nr===0)p.lf=(p.lf||0)+1}
+   if(wasPos&&nr<0)p.ov=(p.ov||0)+1}
   p.visit.push({label:lbl(n,m),score,bust,good:!bust&&(p.rest===0||Math.abs(p.rest)<before)});
   if(bust)toast('💥 BUST – '+(S.out==='double'?'Double':'Double/Triple')+' zum Einlochen nötig','bad');
   if(p.rest===0&&!bust){p.done=true;const c=cnt(p,h),hio=p.holes[h]===1;
@@ -3904,16 +3927,16 @@ const Golf=(()=>{
   const j=nextIdx();if(j>=0)S.player=j;
  };
  self.finish=()=>{S.over=true;S.hold=false;
-  const golds=p=>p.gold.filter(Boolean).length,hios=p=>p.holes.filter((c,x)=>c===1&&p.gold[x]).length;
+  const legStats={};S.players.forEach(p=>legStats[p.name+'|'+p.color]=legSt(p));
   const s=[...S.players].sort((a,b)=>tot(a)-tot(b)||golds(b)-golds(a)),rk=rankBy(s,p=>tot(p)+'|'+golds(p));
   let par=0;for(let x=0;x<S.holes;x++)par+=minFor(x);
   const w=s[0],u=V()?'Aufn.':'Darts',sg=n=>(n>0?'+':'')+n;
   const best=p=>{let b=null;for(let x=0;x<S.holes;x++){const d=cnt(p,x)-minFor(x);if(b===null||d<b.d)b={d,x}}return b?'Loch '+(b.x+1)+' <span class="mut">('+sg(b.d)+')</span>':'–'};
-  showFinished({game:'⛳ St. Andrews Golf · '+S.holes+' Löcher · '+{easy:'Einfach',medium:'Mittel',hard:'Schwer'}[S.diff||'medium']+(S.out!=='straight'?' · '+(S.out==='double'?'Double':'Master')+' Out':''),icon:'⛳',
+  showFinished({game:'⛳ St. Andrews Golf · '+S.holes+' Löcher · '+{easy:'Einfach',medium:'Mittel',hard:'Schwer'}[S.diff||'medium']+(S.out!=='straight'?' · '+(S.out==='double'?'Double':'Master')+' Out':''),icon:'⛳',legStats,
    sub:(S.players.length>1?'gewinnt mit ':'')+'<b>'+tot(w)+'</b> '+unit(tot(w))+' · Par '+par+' ('+sg(tot(w)-par)+')',
    facts:[['Par (Minimum)',par],['Gold-Löcher gesamt',S.players.reduce((a,p)=>a+golds(p),0)]].concat(S.players.some(p=>hios(p))?[['Hole-in-One',S.players.reduce((a,p)=>a+hios(p),0)]]:[]),
-   unit:u,mainLabel:'Gesamt',cols:['⭐ Gold','Hole-in-One','Effizienz','Ø / Loch','vs. Par','Bestes Loch'],
-   rows:s.map((p,i)=>({name:p.name,color:p.color,rank:rk[i],main:tot(p),cells:[golds(p),hios(p)||'–',effTxt(p),(tot(p)/S.holes).toFixed(1).replace('.',','),sg(tot(p)-par),best(p)]})),
+   unit:u,mainLabel:'Gesamt',cols:['⭐ Gold','Hole-in-One','Effizienz','Ø / Loch','vs. Par','Bestes Loch','Longshots (20+)','Longshot-Finishes','Am Loch vorbei','Meter / 3 Darts'],
+   rows:s.map((p,i)=>({name:p.name,color:p.color,rank:rk[i],main:tot(p),cells:[golds(p),hios(p)||'–',effTxt(p),(tot(p)/S.holes).toFixed(1).replace('.',','),sg(tot(p)-par),best(p),p.ls||0,p.lf||0,p.ov||0,fmt1(m3(legSt(p)))]})),
    extra:[{title:'Scorecard',html:scoreTable(),wide:true}]})};
  const signed=n=>n>0?'+'+n:String(n);
  const histHTML=(p,h)=>{let s='';for(let x=0;x<=h;x++){const c=cnt(p,x);if(x>0)s+='<i>-</i>';
@@ -3927,7 +3950,6 @@ const Golf=(()=>{
  function scoreTable(){
   const H=S.holes,h=S.hole,fin=S.over,doneN=fin?H:h,cur=S.players[S.player];
   const key=p=>{let s=0;for(let x=0;x<doneN;x++)s+=cnt(p,x);return s};
-  const golds=p=>p.gold.filter(Boolean).length;
   const better=(a,b)=>key(a)<key(b)||(key(a)===key(b)&&golds(a)>golds(b));
   const rk=p=>1+S.players.filter(q=>better(q,p)).length;
   const order=[...S.players].sort((a,b)=>rk(a)-rk(b)||S.players.indexOf(a)-S.players.indexOf(b));
@@ -3964,7 +3986,7 @@ const Golf=(()=>{
      tag:p.done?(p.gold[h]?'⛳ Gold · ':'✓ eingelocht · ')+c+' '+unit(c):p.rest<0?'Überworfen – zurück Richtung 0':isNext?'als Nächstes':'Loch '+(h+1)+': '+c+' '+unit(c)+' · min. '+md,
      big:p.done?(p.gold[h]?'⛳':'✓')+'<span class="hc">'+c+'</span>':signed(p.rest),bigCls:p.done?(p.gold[h]?'gold':'ok'):p.rest<0?'neg':'',
      vis:scTiles(tiles,act,S.hold||p.done,rte,act),
-     stats:[['Effizienz',effTxt(p)],['Gold',p.gold.filter(Boolean).length],['Σ '+(V()?'Aufn.':'Darts'),tot(p)]]});
+     stats:gstRow(p,S.players.length>4),statsCfg:true,stMax:S.players.length>4?3:6});
    }).join('');
    $('stage').innerHTML='';
    $('sideBoard').innerHTML=scoreTable();
@@ -3984,7 +4006,11 @@ const Golf=(()=>{
      bigCls:p.done?(p.gold[h]?'gold':'ok'):p.rest<0?'neg':'',big:(p.done?(p.gold[h]?'⛳':'✓')+'<span class="hc">'+c+'</span>':signed(p.rest)),
      dn:c,name:p.name,darts:dd,
      sum:bust?'BUST':v.length?vs:'–',cells:[[c||'–',V()?'Aufn.':'Schläge'],[tot(p),'Gesamt']],avg:[[g,'Gold'],[effTxt(p).replace(' ',''),'Eff']],tag:lgBadge(p,true),
-     hist:hist(p),histL:'Löcher',histMany:h>=9}}));
+     hist:hist(p),histL:'Löcher',histMany:h>=9,strip:gstRow(p)}}));
+   // Passen nicht alle Zeilen über das Tastenfeld: Statistik-Leiste nur beim Werfer, sonst ganz weg (alle Spieler bleiben sichtbar)
+   const st=$('stage'),ls=st.querySelector('.mrows-list'),drop=q=>st.querySelectorAll(q).forEach(e=>{const m=e.closest('.mr');e.remove();m.classList.remove('has-st')});
+   const tight=()=>{for(let e=ls;e&&e!==document.body;e=e.parentElement){if(e.scrollHeight>e.clientHeight+1&&getComputedStyle(e).overflowY!=='visible')return true;if(e.id==='scrGame')break}return false};
+   if(tight()){drop('.mr:not(.act) .mr-st');if(tight())drop('.mr-st')}
    $('gMsg').innerHTML='';$('visit').innerHTML='';return;
   }
   mobMode(0);
@@ -3999,7 +4025,7 @@ const Golf=(()=>{
    const tag=act?(p.done?'eingelocht':'ist dran'):isNext?'als Nächstes':p.done?'eingelocht':'';
    const c=cnt(p,h);
    const note=act?(p.rest<0?'<div class="gr-note warn">Überworfen – zurück Richtung 0</div>':'<div class="gr-note">Loch '+(h+1)+': '+c+' '+unit(c)+' · Gesamt '+tot(p)+' · Effizienz '+effTxt(p)+((()=>{const r=!p.done&&!S.hold&&checkoutRoute(Math.abs(p.rest),3-p.visit.length,S.out);return r?' · Weg: <b>'+routeTxt(r)+'</b>':''})())+'</div>'):'';
-   rows+='<div class="grow'+(act?' active':'')+(isNext?' next':'')+'" style="--pc:'+p.color+'"><div class="gr-top"><div class="gr-name">'+esc(p.name)+(tag?'<em>'+tag+'</em>':'')+(Match.on?'<em class="gr-lg">'+lgBadge(p,1)+'</em>':'')+'</div><div class="gr-rest'+rcls+'">'+rest+'</div><div class="gr-visit">'+vis+'</div></div>'+note+'<div class="gr-hist">'+histHTML(p,h)+'</div></div>';
+   rows+='<div class="grow'+(act?' active':'')+(isNext?' next':'')+'" style="--pc:'+p.color+'"><div class="gr-top"><div class="gr-name">'+esc(p.name)+(tag?'<em>'+tag+'</em>':'')+(Match.on?'<em class="gr-lg">'+lgBadge(p,1)+'</em>':'')+'</div><div class="gr-rest'+rcls+'">'+rest+'</div><div class="gr-visit">'+vis+'</div></div>'+note+'<div class="gr-hist">'+histHTML(p,h)+'</div><div class="gr-st" data-stcfg="1" title="Statistiken auswählen">'+(gstRow(p).map(x=>'<span>'+x[0]+'<b>'+x[1]+'</b></span>').join('')||'＋ Statistik wählen')+'</div></div>';
   });
   $('stage').innerHTML='<div class="golf">'+head+'<div class="glist">'+rows+'</div></div>';
   $('gMsg').innerHTML='';$('visit').innerHTML='';
@@ -4958,7 +4984,7 @@ function mobRows(rows){if(Match.on)rows=rows.slice().sort((a,b)=>mobIdx(a)-mobId
   (r.wide!=null?'<div class="mr-w">'+r.wide+'</div>':'<div class="mr-sum'+(tl(r.sum)>9?' long':'')+'">'+(r.sum==null?'':r.sum)+'</div>'+(Array.isArray(r.avg)?cell(r.avg[0],3)+cell(r.avg[1],4):'<div class="mr-avg">'+(r.avg==null?'':r.avg)+'</div>'))+
   (r.hist?'<div class="mr-rl">'+(r.histL||'Verlauf')+'</div><div class="mr-hs'+(r.histMany?' many':'')+'">'+r.hist+'</div>':r.route&&!rti?'<div class="mr-rl">Weg</div>'+[0,1,2].map(k=>'<div class="mr-r r'+(k+1)+'">'+(r.route[k]||'')+'</div>').join('')+'<div class="mr-rr">'+(r.rnote||'')+'</div>':r.note?'<div class="mr-note">'+r.note+'</div>':'')+(r.strip?'<div class="mr-st" data-stcfg="1" title="Statistiken auswählen">'+(r.strip.length?r.strip.map(x=>'<span><small>'+x[0]+'</small><b>'+x[1]+'</b></span>').join(''):'<span class="mr-st0">＋ Statistik wählen</span>')+'</div>':'')+'</div>'}).join('')+'</div>'}
 
-// Statistik-Auswahl für Karten (aktuell X01): Antippen der Statistik-Zeile oder „+“ → Dialog; Reihenfolge = Reihenfolge des Einschaltens
+// Statistik-Auswahl für Karten (X01, Golf): Antippen der Statistik-Zeile oder „+“ → Dialog; Reihenfolge = Reihenfolge des Einschaltens
 const StatPick={open(){const G=Shell.game;if(!G||!G.statsCfg)return;const c=G.statsCfg();let sel=c.sel.slice();
   let d=$('stDlg');if(!d){d=document.createElement('div');d.id='stDlg';d.className='dialog hidden';document.body.appendChild(d)}
   const draw=()=>{d.innerHTML='<div class="dlg"><h2>📊 '+esc(c.title)+'</h2><p>Antippen = ein- oder ausblenden. Die Zahl zeigt die Reihenfolge in der Karte (neu eingeblendete kommen nach hinten).</p><div class="st-grid">'+
