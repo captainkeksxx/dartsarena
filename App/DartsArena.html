@@ -2655,8 +2655,8 @@ function syncInputSw(){$('inputSw').querySelectorAll('button').forEach(b=>b.clas
 $('inputSw').querySelectorAll('button').forEach(b=>b.onclick=()=>{inputMode=b.dataset.v;store.set('input',inputMode);syncInputSw();validateMode();if(window.BM)BM.poll()});
 // Seitenmenü (Band von links, ☰ oben links im Spielmenü)
 var Nav={isOpen:()=>document.body.classList.contains('navopen'),
- open(){document.body.classList.add('navopen');$('sideNav').setAttribute('aria-hidden','false')},
- close(){if(!Nav.isOpen())return;document.body.classList.remove('navopen');$('sideNav').setAttribute('aria-hidden','true');if(document.activeElement&&$('sideNav').contains(document.activeElement))document.activeElement.blur()}};
+ open(){document.body.classList.add('navopen');$('sideNav').setAttribute('aria-hidden','false');Sync.dirty()},
+ close(){if(!Nav.isOpen())return;document.body.classList.remove('navopen');Sync.dirty();$('sideNav').setAttribute('aria-hidden','true');if(document.activeElement&&$('sideNav').contains(document.activeElement))document.activeElement.blur()}};
 $('navOpen').onclick=()=>Nav.open();$('navClose').onclick=()=>Nav.close();$('navDim').onclick=()=>Nav.close();
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&Nav.isOpen())Nav.close()});
 // Autodarts-Adresse: IP + Port → darts.adUrl („host:port“, leer = automatisch)
@@ -6640,11 +6640,12 @@ const gameName=g=>Object.keys(GAMES).find(k=>GAMES[k]===g)||null;
   updatePill();syncAdDown();
  };
  Sync.fx=(k,a)=>{if(Sync.applying)return;fxCur={n:id+':'+(++fxN),k,a};Sync.dirty()};
- Sync.dirty=()=>{if(!Sync.on||Sync.applying)return;clearTimeout(timer);timer=setTimeout(push,60)};
+ // Vor dem ersten Abgleich nichts senden – sonst überschreibt ein neu verbundenes Gerät Spieler, Eingabe, Spiel und Menü der anderen
+ Sync.dirty=()=>{if(!Sync.on||first||Sync.applying)return;clearTimeout(timer);timer=setTimeout(push,60)};
  function snap(){
   const ls={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('darts.')&&!LOCAL_KEYS.includes(k))ls[k]=localStorage.getItem(k)}
   const scr=screens.find(x=>!$(x).classList.contains('hidden'))||'scrSetup',g=Shell.game;
-  return {scr,ls,lastMode,fx:fxCur,leg:!$('legDialog').classList.contains('hidden'),match:Match.save(),
+  return {scr,nav:Nav.isOpen(),ls,lastMode,fx:fxCur,leg:!$('legDialog').classList.contains('hidden'),match:Match.save(),
    game:g&&gameName(g)?{n:gameName(g),gid:Shell.gid,s:g.save(),h:Shell.hist.slice(-30),t0:Shell.t0,wf:Shell.waitFin,starter:Shell.starter}:null,
    fin:scr==='scrFinished'?Sync.finSpec:null,to:AD.to&&AD.running?(AD.toStuck?2:1):0};
  }
@@ -6690,6 +6691,7 @@ const gameName=g=>Object.keys(GAMES).find(k=>GAMES[k]===g)||null;
     const G=Shell.game;$('legDialog').classList.add('hidden');
     if(sn.leg&&Match.pending)Match.showLegDialog();          // Leg-Dialog auch auf dem Spiegel
    }else if(sn.scr!==cur&&sn.scr!=='scrGame'&&sn.scr!=='scrFinished')show(sn.scr);
+   if(typeof sn.nav==='boolean'&&sn.nav!==Nav.isOpen()){if(sn.nav)Nav.open();else Nav.close()}   // Seitenmenü auf allen Geräten gleich auf/zu
    // Monitor am PC zeigt gerade Autodarts und am Handy startet ein DartsArena-Spiel → Monitor zurück auf DartsArena
    if(local&&document.hidden&&fresh&&sn.scr==='scrGame')fetch('/screen',{method:'POST',headers:{'Content-Type':'application/json'},body:'{"to":"arena"}'}).catch(()=>{});
    if(sn.fx&&sn.fx.n!==lastFx){lastFx=sn.fx.n;
@@ -6700,14 +6702,15 @@ const gameName=g=>Object.keys(GAMES).find(k=>GAMES[k]===g)||null;
  }
  async function loop(g){
   while(Sync.on&&g===gen){
-   try{const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),35000);
-    const r=await fetch(syncBase()+'/sync?since='+seq+'&id='+id+'&local='+(local&&document.visibilityState==='visible'?1:0),{cache:'no-store',signal:ctl.signal});clearTimeout(tm);
+   try{const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),35000);   // erste Abfrage mit -1: Server antwortet sofort
+    const r=await fetch(syncBase()+'/sync?since='+(first?-1:seq)+'&id='+id+'&local='+(local&&document.visibilityState==='visible'?1:0),{cache:'no-store',signal:ctl.signal});clearTimeout(tm);
     if(r.status===404){Sync.on=false;ok=false;mirrorInfo('Spiegelung braucht darts_server.py (neue Version).');break}
     const j=await r.json();if(g!==gen)break;ok=true;
     if(j.seq<seq)seq=0;                       // Server neu gestartet
-    if(j.seq>seq){seq=j.seq;if(j.snap&&j.author!==id)apply(j.snap);else if(!j.snap){first=false;lastSent='';Sync.dirty()}}
+    if(j.seq>seq){seq=j.seq;if(j.snap&&j.author!==id)apply(j.snap);else if(!j.snap||first){first=false;lastSent='';Sync.dirty()}}
     else if(first){first=false;lastSent='';Sync.dirty()}
     setLeader(j.leader);mirrorInfo();
+    if(Sync.ready){const f=Sync.ready;Sync.ready=null;f()}
    }catch(e){ok=false;mirrorInfo();await sleep(2000)}
   }
  }
@@ -7003,9 +7006,10 @@ if(/debug/.test(location.hash)){const box=document.createElement('pre');box.styl
    'AD: bm='+AD.bm+' status='+AD.status+' board='+AD.local.length+' übernommen='+AD.applied.length+' warteLeer='+AD.waitEmpty+' TO='+AD.to+(AD.toStuck?' (hängt)':''),
    'Meldungen (Status | Event):',...AD.tlog.map(x=>'  '+x.t+' '+x.src+'  '+x.k)].join('\n')},700)}
 // Aus der Handy-App geöffnet (?app=1): Autodarts ist schon gewählt → direkt ins Spielmenü
-if(appStart){const b=document.querySelector('#inputSw [data-v="autodarts"]');if(b)b.click()}
+// (nach dem ersten Abgleich noch einmal, falls die anderen Geräte im Spielmenü auf „Manuell“ stehen)
+if(appStart){const b=document.querySelector('#inputSw [data-v="autodarts"]');if(b){b.click();Sync.ready=()=>{if(inputMode!=='autodarts'&&!$('scrSetup').classList.contains('hidden'))b.click()}}}
 // Erster Start (noch keine Eingabe gewählt): Seitenmenü einmal offen zeigen
-else if(localStorage.getItem('darts.input')==null)setTimeout(()=>Nav.open(),300);
+else if(localStorage.getItem('darts.input')==null)setTimeout(()=>{if(localStorage.getItem('darts.input')==null)Nav.open()},300);
 // Monitor am PC: zwischen DartsArena und play.autodarts.io umschalten + Fernbedienung (darts_server.py /screen)
 (function(){
  const base=()=>window.DA_SYNC_BASE?window.DA_SYNC_BASE():'';
